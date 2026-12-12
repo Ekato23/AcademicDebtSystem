@@ -1,8 +1,9 @@
 ﻿
+using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Models;
+using Common.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using AcademicDebtAPI.Classes;
-using Common.Models;
 
 namespace AcademicDebtAPI.Controllers
 {
@@ -10,9 +11,9 @@ namespace AcademicDebtAPI.Controllers
     [Route("api/[controller]")]
     public class ReferralsController : ControllerBase
     {
-        private readonly RetakeFlowContext _context;
+        private readonly AppDbContext _context;
 
-        public ReferralsController(RetakeFlowContext context)
+        public ReferralsController(AppDbContext context)
         {
             _context = context;
         }
