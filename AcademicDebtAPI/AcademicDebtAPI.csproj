@@ -7,8 +7,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Controllers\" />
-    <Folder Include="Classes\" />
+    <Compile Remove="Classes\**" />
+    <Compile Remove="Controllers\**" />
+    <Content Remove="Classes\**" />
+    <Content Remove="Controllers\**" />
+    <EmbeddedResource Remove="Classes\**" />
+    <EmbeddedResource Remove="Controllers\**" />
+    <None Remove="Classes\**" />
+    <None Remove="Controllers\**" />
   </ItemGroup>
 
 </Project>
