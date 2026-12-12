@@ -7,14 +7,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Remove="Classes\**" />
-    <Compile Remove="Controllers\**" />
-    <Content Remove="Classes\**" />
-    <Content Remove="Controllers\**" />
-    <EmbeddedResource Remove="Classes\**" />
-    <EmbeddedResource Remove="Controllers\**" />
-    <None Remove="Classes\**" />
-    <None Remove="Controllers\**" />
+    <Folder Include="Classes\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.0" />
   </ItemGroup>
 
 </Project>
