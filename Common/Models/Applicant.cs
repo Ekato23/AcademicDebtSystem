@@ -1,0 +1,17 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+
+namespace Common.Models
+{
+    public class Applicant
+    {
+        public long Id { get; set; }
+        public long UserId { get; set; }
+        public string LastName { get; set; } = string.Empty;
+        public string FirstName { get; set; } = string.Empty;
+        public string? MiddleName { get; set; }
+        public string Status { get; set; } = string.Empty;
+        public long? GroupId { get; set; }
+    }
+}
