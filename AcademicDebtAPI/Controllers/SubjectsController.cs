@@ -1,7 +1,7 @@
 ﻿
+using AcademicDebtAPI.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using AcademicDebtAPI.Classes;
 
 namespace AcademicDebtAPI.Controllers
 {
@@ -9,9 +9,9 @@ namespace AcademicDebtAPI.Controllers
     [Route("api/[controller]")]
     public class SubjectsController : ControllerBase
     {
-        private readonly RetakeFlowContext _context;
+        private readonly AppDbContext _context;
 
-        public SubjectsController(RetakeFlowContext context)
+        public SubjectsController(AppDbContext context)
         {
             _context = context;
         }

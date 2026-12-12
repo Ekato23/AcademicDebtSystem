@@ -1,8 +1,10 @@
 ﻿
+
+using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Models;
+using Common.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using AcademicDebtAPI.Classes;
-using Common.Models;
 
 namespace AcademicDebtAPI.Controllers
 {
@@ -10,9 +12,9 @@ namespace AcademicDebtAPI.Controllers
     [Route("api/[controller]")]
     public class OrdersController : ControllerBase
     {
-        private readonly RetakeFlowContext _context;
+        private readonly AppDbContext _context;
 
-        public OrdersController(RetakeFlowContext context)
+        public OrdersController(AppDbContext context)
         {
             _context = context;
         }

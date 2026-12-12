@@ -1,9 +1,10 @@
 ﻿
+using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Models;
+using Common.Enums;
+using Common.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using AcademicDebtAPI.Classes;
-using Common.Models;
-using Common.Enums;
 
 namespace AcademicDebtAPI.Controllers
 {
@@ -11,9 +12,9 @@ namespace AcademicDebtAPI.Controllers
     [Route("api/[controller]")]
     public class RetakeAttemptsController : ControllerBase
     {
-        private readonly RetakeFlowContext _context;
+        private readonly AppDbContext _context;
 
-        public RetakeAttemptsController(RetakeFlowContext context)
+        public RetakeAttemptsController(AppDbContext context)
         {
             _context = context;
         }
