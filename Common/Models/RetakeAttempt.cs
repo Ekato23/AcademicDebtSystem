@@ -1,6 +1,6 @@
 ﻿using Common.Enums;
 
-namespace AcademicDebtAPI.Models
+namespace Common.Models
 {
     public class RetakeAttempt
     {
