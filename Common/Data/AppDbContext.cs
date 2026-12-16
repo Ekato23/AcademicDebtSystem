@@ -1,4 +1,4 @@
-﻿using AcademicDebtAPI.Models;
+﻿
 using Common.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -26,5 +26,19 @@ namespace AcademicDebtAPI.Data
         public DbSet<Teacher> Teachers { get; set; }
         public DbSet<Subject> Subjects { get; set; }
         public DbSet<TeachingAssignment> TeachingAssignments { get; set; }
+        protected override void OnConfiguring(
+            DbContextOptionsBuilder optionsBuilder)
+        {
+            if (!optionsBuilder.IsConfigured)
+            {
+                string connectionString =
+                    "Server=localhost;Port=3306;Database=retakeflow;User=root;Password=12345;";
+
+                optionsBuilder.UseMySql(
+                    connectionString,
+                    ServerVersion.AutoDetect(connectionString)
+                );
+            }
+        }
     }
 }

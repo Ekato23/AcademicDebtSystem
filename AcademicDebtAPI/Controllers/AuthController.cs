@@ -23,17 +23,16 @@ namespace AcademicDebtAPI.Controllers
     public class AuthController : ControllerBase
     {
         AdmissionAPI admissionAPI;
-
+        public class LoginData
+        {
+            public string Email { get; set; } = null!;
+            public string Password { get; set; } = null!;
+        }
         public AuthController(IOptions<AdmissionAPI> admissionAPI)
         {
             this.admissionAPI = admissionAPI.Value;
         }
 
-        /// <summary>
-        /// Авторизация пользователя
-        /// </summary>
-        /// <param name="data">Почта и пароль пользователя</param>
-        /// <returns>Данные авторизованного пользователя</returns>
         [HttpPost("login")]
         [AllowAnonymous]
         [ProducesResponseType(200)]
@@ -42,64 +41,45 @@ namespace AcademicDebtAPI.Controllers
         [ProducesResponseType(403)]
         [ProducesResponseType(500)]
         [ProducesResponseType(503)]
-        public async Task<ActionResult> Login([FromBody] JsonElement data)
+        public async Task<ActionResult> Login([FromBody] LoginData data)
         {
             try
             {
-                if (data.ValueKind != JsonValueKind.Object)
-                    return StatusCode(400, "Некорректные данные");
-
-                if (!data.TryGetProperty("email", out var email) ||
-                    email.ValueKind != JsonValueKind.String ||
-                    string.IsNullOrWhiteSpace(email.GetString()))
+                if (string.IsNullOrWhiteSpace(data.Email))
                     return StatusCode(400, "Введите почту");
 
-                if (!data.TryGetProperty("password", out var password) ||
-                    password.ValueKind != JsonValueKind.String ||
-                    string.IsNullOrWhiteSpace(password.GetString()))
+                if (string.IsNullOrWhiteSpace(data.Password))
                     return StatusCode(400, "Введите пароль");
 
                 using (HttpClient client = new HttpClient())
                 {
                     client.Timeout = TimeSpan.FromSeconds(15);
 
-                    using (HttpRequestMessage request =
-                        new HttpRequestMessage(
-                            HttpMethod.Post,
-                            admissionAPI.Url.TrimEnd('/') +
-                            "/api/auth/login"))
-                    {
-                        request.Content = JsonContent.Create(new
+                    var response = await client.PostAsJsonAsync(
+                        admissionAPI.Url.TrimEnd('/') + "/api/auth/login",
+                        new
                         {
-                            email = email.GetString(),
-                            password = password.GetString()
+                            email = data.Email,
+                            password = data.Password
                         });
 
-                        using var response = await client.SendAsync(request);
+                    if (response.StatusCode == HttpStatusCode.OK)
+                    {
+                        string result = await response.Content.ReadAsStringAsync();
 
-                        if (response.StatusCode == HttpStatusCode.OK)
-                        {
-                            string result = await response.Content
-                                .ReadAsStringAsync();
-
-                            return Content(result, "application/json");
-                        }
-                        else if (response.StatusCode ==
-                                 HttpStatusCode.BadRequest)
-                            return StatusCode(400, "Некорректные данные");
-
-                        else if (response.StatusCode ==
-                                 HttpStatusCode.Unauthorized)
-                            return StatusCode(401, "Неверная почта или пароль");
-
-                        else if (response.StatusCode ==
-                                 HttpStatusCode.Forbidden)
-                            return StatusCode(403, "Доступ запрещён");
-
-                        else
-                            return StatusCode(503,
-                                "Сервис авторизации недоступен");
+                        return Content(result, "application/json");
                     }
+                    else if (response.StatusCode == HttpStatusCode.BadRequest)
+                        return StatusCode(400, "Некорректные данные");
+
+                    else if (response.StatusCode == HttpStatusCode.Unauthorized)
+                        return StatusCode(401, "Неверная почта или пароль");
+
+                    else if (response.StatusCode == HttpStatusCode.Forbidden)
+                        return StatusCode(403, "Доступ запрещён");
+
+                    else
+                        return StatusCode(503, "Сервис авторизации недоступен");
                 }
             }
             catch (HttpRequestException)
@@ -109,15 +89,13 @@ namespace AcademicDebtAPI.Controllers
             }
             catch (TaskCanceledException)
             {
-                return StatusCode(503,
-                    "Сервер авторизации не отвечает");
+                return StatusCode(503, "Сервер авторизации не отвечает");
             }
             catch (Exception ex)
             {
                 Console.WriteLine(ex.Message);
 
-                return StatusCode(500,
-                    "Внутренняя ошибка сервера");
+                return StatusCode(500, "Внутренняя ошибка сервера");
             }
         }
 

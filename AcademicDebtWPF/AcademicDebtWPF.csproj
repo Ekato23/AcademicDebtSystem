@@ -9,9 +9,14 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Folder Include="Context\" />
-    <Folder Include="Image\" />
-    <Folder Include="Pages\" />
+    <Compile Remove="Context\**" />
+    <Compile Remove="Image\**" />
+    <EmbeddedResource Remove="Context\**" />
+    <EmbeddedResource Remove="Image\**" />
+    <None Remove="Context\**" />
+    <None Remove="Image\**" />
+    <Page Remove="Context\**" />
+    <Page Remove="Image\**" />
   </ItemGroup>
 
 </Project>

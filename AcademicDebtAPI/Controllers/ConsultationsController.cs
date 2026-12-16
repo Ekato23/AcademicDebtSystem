@@ -1,5 +1,4 @@
 ﻿using AcademicDebtAPI.Data;
-using AcademicDebtAPI.Models;
 using Common.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;

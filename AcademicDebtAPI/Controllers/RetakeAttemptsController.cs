@@ -1,6 +1,5 @@
 ﻿
 using AcademicDebtAPI.Data;
-using AcademicDebtAPI.Models;
 using Common.Enums;
 using Common.Models;
 using Microsoft.AspNetCore.Mvc;

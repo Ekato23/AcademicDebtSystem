@@ -33,7 +33,7 @@ namespace AcademicDebtAPI.Classes
             if (!optionsBuilder.IsConfigured)
             {
                 string connectionString =
-                    "Server=localhost;Port=3306;Database=retakeflow;User=root;Password=;";
+                    "Server=localhost;Port=3306;Database=retakeflow;User=root;Password=12345;";
 
                 optionsBuilder.UseMySql(
                     connectionString,
