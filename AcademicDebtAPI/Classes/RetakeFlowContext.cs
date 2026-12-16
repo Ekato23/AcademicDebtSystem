@@ -6,11 +6,11 @@ namespace AcademicDebtAPI.Classes
 {
     public class RetakeFlowContext : DbContext
     {
-        public RetakeFlowContext(DbContextOptions<RetakeFlowContext> options)
+        public RetakeFlowContext(
+            DbContextOptions<RetakeFlowContext> options)
             : base(options)
         {
         }
-
         public DbSet<Teacher> Teachers { get; set; }
         public DbSet<Subject> Subjects { get; set; }
         public DbSet<TeachingAssignment> TeachingAssignments { get; set; }
@@ -19,7 +19,16 @@ namespace AcademicDebtAPI.Classes
         public DbSet<Referral> Referrals { get; set; }
         public DbSet<RetakeAttempt> RetakeAttempts { get; set; }
 
-        protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
+        public DbSet<User> Users { get; set; }
+        public DbSet<Applicant> Applicants { get; set; }
+        public DbSet<Group> Groups { get; set; }
+
+        public DbSet<Debt> Debts { get; set; }
+        public DbSet<Consultation> Consultations { get; set; }
+        public DbSet<ConsultationBooking> ConsultationBookings { get; set; }
+
+        protected override void OnConfiguring(
+            DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
             {
