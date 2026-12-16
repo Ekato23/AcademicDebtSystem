@@ -19,7 +19,6 @@ namespace AcademicDebtAPI.Controllers
             _context = context;
         }
 
-        // Получить все попытки
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -30,7 +29,6 @@ namespace AcademicDebtAPI.Controllers
             return Ok(attempts);
         }
 
-        // Получить попытку по ID
         [HttpGet("{id}")]
         public async Task<IActionResult> GetById(long id)
         {
@@ -43,7 +41,6 @@ namespace AcademicDebtAPI.Controllers
             return Ok(attempt);
         }
 
-        // Получить все попытки конкретной задолженности
         [HttpGet("debt/{debtId}")]
         public async Task<IActionResult> GetByDebt(long debtId)
         {
@@ -56,7 +53,6 @@ namespace AcademicDebtAPI.Controllers
             return Ok(attempts);
         }
 
-        // Создать попытку пересдачи
         [HttpPost]
         public async Task<IActionResult> Create(
             [FromBody] RetakeAttempt attempt)
@@ -101,7 +97,6 @@ namespace AcademicDebtAPI.Controllers
                 attempt);
         }
 
-        // Изменить дату, аудиторию и комиссию
         [HttpPut("{id}")]
         public async Task<IActionResult> Update(
             long id,
@@ -133,7 +128,6 @@ namespace AcademicDebtAPI.Controllers
             return Ok(attempt);
         }
 
-        // Записать результат пересдачи
         [HttpPut("{id}/result")]
         public async Task<IActionResult> UpdateResult(
             long id,

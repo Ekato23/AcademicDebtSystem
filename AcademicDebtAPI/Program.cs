@@ -1,23 +1,44 @@
+
+using AcademicDebtAPI.Classes;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
 builder.Services.AddRazorPages();
+builder.Services.AddControllers();
+
+// Swagger
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+// Формат обработки ошибок
+builder.Services.AddProblemDetails();
+
+// Регистрация базы данных
+builder.Services.AddDbContext<RetakeFlowContext>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// Обработка ошибок
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
+    app.UseExceptionHandler();
     app.UseHsts();
 }
+else
+{
+    app.UseDeveloperExceptionPage();
 
+    // Swagger включён в режиме разработки
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseStatusCodePages();
 app.UseHttpsRedirection();
-
 app.UseRouting();
-
 app.UseAuthorization();
+
+app.MapControllers();
 
 app.MapStaticAssets();
 app.MapRazorPages()

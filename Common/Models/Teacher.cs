@@ -1,4 +1,4 @@
-﻿namespace AcademicDebtAPI.Models
+﻿namespace Common.Models
 {
     public class Teacher
     {
