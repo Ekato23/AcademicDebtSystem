@@ -19,4 +19,8 @@
     <Page Remove="Image\**" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Dialogs\" />
+  </ItemGroup>
+
 </Project>

@@ -1,17 +1,273 @@
-﻿<Page x:Class="AcademicDebtWPF.Pages.ListPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <TextBlock x:Name="Heading" FontSize="28" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
-        <DockPanel Grid.Row="1" Margin="0,16,0,0">
-            <Button DockPanel.Dock="Right" Content="Обновить" Click="Refresh_Click"/>
-            <TextBox x:Name="SearchBox" TextChanged="Search_Changed" ToolTip="Поиск по всем полям"/>
-        </DockPanel>
-        <TextBlock Grid.Row="2" x:Name="StatusText" Margin="0,8" TextWrapping="Wrap"/>
-        <DataGrid Grid.Row="3" x:Name="Table"/>
-    </Grid>
+﻿<Page x:Class="AcademicDebtWPF.Pages.ListPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Задолженности"
+      Background="{StaticResource BackgroundBrush}">
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="35">
+
+            <TextBlock Text="Задолженности"
+                       FontSize="30"
+                       FontWeight="Bold"
+                       Foreground="{StaticResource DarkBrush}"/>
+
+            <TextBlock Text="Управление академическими задолженностями"
+                       FontSize="15"
+                       Foreground="{StaticResource GrayBrush}"
+                       Margin="0,8,0,25"/>
+
+            <UniformGrid Columns="3" Margin="0,0,0,25">
+
+                <Border Background="{StaticResource WhiteBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="20"
+                        Margin="0,0,12,0">
+
+                    <StackPanel>
+                        <TextBlock Text="Всего"
+                                   Foreground="{StaticResource GrayBrush}"
+                                   FontSize="15"/>
+                        <TextBlock x:Name="TotalCount"
+                                   Text="0"
+                                   FontSize="32"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource DarkBrush}"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{StaticResource WhiteBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="20"
+                        Margin="6,0">
+
+                    <StackPanel>
+                        <TextBlock Text="Открытые"
+                                   Foreground="{StaticResource GrayBrush}"
+                                   FontSize="15"/>
+                        <TextBlock x:Name="OpenCount"
+                                   Text="0"
+                                   FontSize="32"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource RedBrush}"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+                <Border Background="{StaticResource WhiteBrush}"
+                        BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="10"
+                        Padding="20"
+                        Margin="12,0,0,0">
+
+                    <StackPanel>
+                        <TextBlock Text="Закрытые"
+                                   Foreground="{StaticResource GrayBrush}"
+                                   FontSize="15"/>
+                        <TextBlock x:Name="ClosedCount"
+                                   Text="0"
+                                   FontSize="32"
+                                   FontWeight="Bold"
+                                   Foreground="{StaticResource SuccessBrush}"
+                                   Margin="0,8,0,0"/>
+                    </StackPanel>
+                </Border>
+
+            </UniformGrid>
+
+            <TextBlock Text="Поиск"
+                       FontSize="16"
+                       FontWeight="SemiBold"
+                       Foreground="{StaticResource DarkBrush}"/>
+
+            <TextBox x:Name="SearchBox"
+                     Height="45"
+                     FontSize="15"
+                     Padding="12"
+                     Margin="0,8,0,22"
+                     ToolTip="Поиск по ФИО, группе или дисциплине"/>
+
+            <Grid Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Фильтры"
+                           FontSize="19"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource DarkBrush}"
+                           VerticalAlignment="Center"/>
+
+                <Button Grid.Column="1"
+                        Content="Сбросить всё"
+                        Click="ResetFilters_Click"
+                        Background="Transparent"
+                        Foreground="{StaticResource RedBrush}"
+                        BorderThickness="0"
+                        Padding="10,5"/>
+            </Grid>
+
+            <Grid Margin="0,0,0,15">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="15"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <StackPanel Grid.Row="0" Grid.Column="0">
+                    <TextBlock Text="Группа"
+                               Foreground="{StaticResource GrayBrush}"/>
+                    <ComboBox x:Name="GroupFilter"
+                              Height="40"
+                              Margin="0,6,0,12"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="Все"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Row="0" Grid.Column="2">
+                    <TextBlock Text="Статус"
+                               Foreground="{StaticResource GrayBrush}"/>
+                    <ComboBox x:Name="StatusFilter"
+                              Height="40"
+                              Margin="0,6,0,12"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="Все"/>
+                        <ComboBoxItem Content="Открытая"/>
+                        <ComboBoxItem Content="Закрытая"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Grid.Column="0">
+                    <TextBlock Text="Дисциплина"
+                               Foreground="{StaticResource GrayBrush}"/>
+                    <ComboBox x:Name="SubjectFilter"
+                              Height="40"
+                              Margin="0,6,0,12"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="Все"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Row="1" Grid.Column="2">
+                    <TextBlock Text="Семестр"
+                               Foreground="{StaticResource GrayBrush}"/>
+                    <ComboBox x:Name="SemesterFilter"
+                              Height="40"
+                              Margin="0,6,0,12"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="Все"/>
+                        <ComboBoxItem Content="1 семестр"/>
+                        <ComboBoxItem Content="2 семестр"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Grid.Column="0">
+                    <TextBlock Text="Вид аттестации"
+                               Foreground="{StaticResource GrayBrush}"/>
+                    <ComboBox x:Name="AttestationFilter"
+                              Height="40"
+                              Margin="0,6,0,12"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="Все"/>
+                        <ComboBoxItem Content="Экзамен"/>
+                        <ComboBoxItem Content="Зачёт"/>
+                        <ComboBoxItem Content="Дифференцированный зачёт"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <StackPanel Grid.Row="2" Grid.Column="2">
+                    <TextBlock Text="Сортировка"
+                               Foreground="{StaticResource GrayBrush}"/>
+                    <ComboBox x:Name="SortFilter"
+                              Height="40"
+                              Margin="0,6,0,12"
+                              SelectedIndex="0">
+                        <ComboBoxItem Content="По ФИО"/>
+                        <ComboBoxItem Content="По группе"/>
+                        <ComboBoxItem Content="По дате"/>
+                    </ComboBox>
+                </StackPanel>
+
+            </Grid>
+
+            <Grid Margin="0,12,0,12">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <TextBlock Text="Список задолженностей"
+                           FontSize="20"
+                           FontWeight="Bold"
+                           Foreground="{StaticResource DarkBrush}"
+                           VerticalAlignment="Center"/>
+
+                <Button Grid.Column="1"
+                        Content="Добавить задолженность"
+                        Style="{StaticResource PrimaryButtonStyle}"
+                        Foreground="{StaticResource WhiteBrush}"
+                        Click="AddDebt_Click"
+                        Padding="18,10"/>
+            </Grid>
+
+            <Border Background="{StaticResource WhiteBrush}"
+                    BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="10"
+                    Padding="10">
+
+                <DataGrid x:Name="DebtsGrid"
+                          AutoGenerateColumns="False"
+                          IsReadOnly="True"
+                          CanUserAddRows="False"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          RowHeight="48"
+                          MinHeight="250">
+
+                    <DataGrid.Columns>
+
+                        <DataGridTextColumn Header="Студент"
+                                            Binding="{Binding StudentName}"
+                                            Width="2*"/>
+
+                        <DataGridTextColumn Header="Группа"
+                                            Binding="{Binding GroupName}"
+                                            Width="*"/>
+
+                        <DataGridTextColumn Header="Дисциплина"
+                                            Binding="{Binding SubjectName}"
+                                            Width="2*"/>
+
+                        <DataGridTextColumn Header="Аттестация"
+                                            Binding="{Binding AttestationType}"
+                                            Width="*"/>
+                        <DataGridTextColumn Header="Семестр"
+                                            Binding="{Binding Semester}"
+                                            Width="*"/>
+                        <DataGridTextColumn Header="Срок сдачи"
+                                            Binding="{Binding Deadline, StringFormat={}{0:dd.MM.yyyy}}"
+                                            Width="*"/>
+                        <DataGridTextColumn Header="Статус"
+                                            Binding="{Binding Status}"
+                                            Width="*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </Page>

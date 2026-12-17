@@ -1,24 +1,53 @@
-﻿using System.Text;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
-using System.Windows.Documents;
-using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
-using System.Windows.Navigation;
-using System.Windows.Shapes;
+using AcademicDebtWPF.Pages;
 
 namespace AcademicDebtWPF
 {
-    /// <summary>
-    /// Interaction logic for MainWindow.xaml
-    /// </summary>
     public partial class MainWindow : Window
     {
+        private readonly ListPage _debtsPage;
+
         public MainWindow()
         {
             InitializeComponent();
+            _debtsPage = new ListPage();
+            MainFrame.Content = _debtsPage;
+            SetActiveNavigation("Задолженности");
+        }
+
+        private void Navigation_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is not Button button || button.Tag is not string section)
+                return;
+
+            PageTitle.Text = section;
+
+            MainFrame.Content = section switch
+            {
+                "Главная" => new HomePage(),
+                "Задолженности" => _debtsPage,
+                "Пересдачи" => new RetakesPage(),
+                "Документы" => new DocumentsPage(),
+                "Студенты" => new StudentsPage(),
+                "Консультации" => new ConsultationsPage(),
+                "Настройки" => new SettingsPage(),
+                _ => _debtsPage
+            };
+
+            SetActiveNavigation(section);
+        }
+
+        private void SetActiveNavigation(string activeSection)
+        {
+            foreach (Button button in NavigationPanel.Children.OfType<Button>())
+            {
+                button.Background = button.Tag?.ToString() == activeSection
+                    ? (Brush)FindResource("RedBrush")
+                    : Brushes.Transparent;
+            }
         }
     }
 }
