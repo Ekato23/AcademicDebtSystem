@@ -1,59 +1,25 @@
-﻿using Common.DTOs;
-using System.Collections.Generic;
+using System.Net;
+using System.Text.Json;
+using Common.Models;
 
-namespace AcademicDebtAPI.Services
+namespace AcademicDebtAPI.Services;
+
+public sealed class TeachersService(IHttpClientFactory clients)
 {
-    public class TeachersService
+    public async Task<List<Teacher>> GetAllTeachersAsync(CancellationToken ct = default)
     {
-        private readonly IHttpClientFactory _httpFactory;
+        using var client = clients.CreateClient("TeachersApi");
+        return await client.GetFromJsonAsync<List<Teacher>>("api/Teacher", ct)
+            ?? throw new JsonException("Пустой ответ сервиса преподавателей.");
+    }
 
-        public TeachersService(IHttpClientFactory httpFactory)
-        {
-            _httpFactory = httpFactory;
-        }
-
-        public async Task<List<TeacherDto>> GetActiveTeachersAsync(bool onlyTeachers = false)
-        {
-            var client = _httpFactory.CreateClient("TeachersApi");
-
-            var employees = await client.GetFromJsonAsync <List<ExternalEmployeeDto>>(
-                "api/Employees?employmentStatus=active") ?? new();
-
-            if (onlyTeachers)
-            {
-                employees = employees
-                    .Where(e => e.PositionName.Contains("преподаватель", StringComparison.OrdinalIgnoreCase))
-                    .ToList();
-            }
-
-            return employees.Select(MapToTeacher).ToList();
-        }
-
-        public async Task<TeacherDto?> GetTeacherByIdAsync(long id)
-        {
-            var client = _httpFactory.CreateClient("TeachersApi");
-
-            var response = await client.GetAsync($"api/Employees/{id}");
-            if (!response.IsSuccessStatusCode)
-                return null;
-
-            var employee = await response.Content.ReadFromJsonAsync<ExternalEmployeeDto>();
-            return employee == null ? null : MapToTeacher(employee);
-        }
-
-        private static TeacherDto MapToTeacher(ExternalEmployeeDto e)
-        {
-            var fullName = e.User != null
-                ? $"{e.User.LastName} {e.User.FirstName} {e.User.MiddleName}".Trim()
-                : "Неизвестно";
-
-            return new TeacherDto(
-                e.EmployeeId,
-                e.UserId,
-                fullName,
-                e.PositionName,
-                e.User?.Email
-            );
-        }
+    public async Task<Teacher?> GetTeacherByIdAsync(long id, CancellationToken ct = default)
+    {
+        using var client = clients.CreateClient("TeachersApi");
+        using var response = await client.GetAsync($"api/Teacher/{id}", ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return null;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<Teacher>(ct)
+            ?? throw new JsonException("Пустой ответ сервиса преподавателей.");
     }
 }

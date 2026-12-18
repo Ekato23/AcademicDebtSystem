@@ -1,5 +1,5 @@
 using AcademicDebtAPI.Services;
-using Common.DTOs;
+using Common.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AcademicDebtAPI.Controllers;
@@ -12,17 +12,17 @@ namespace AcademicDebtAPI.Controllers;
 [ProducesResponseType(typeof(ProblemDetails), 503)]
 public sealed class TeachersController(TeachersService teachers) : ControllerBase
 {
-    /// <summary>Действующие сотрудники; onlyTeachers=true оставляет преподавателей, как в AttendanceApi Казакова.</summary>
+    /// <summary>Преподаватели из API расписания StudyBD.</summary>
     [HttpGet]
-    public async Task<ActionResult<List<TeacherDto>>> GetAll([FromQuery] bool onlyTeachers = false) =>
-        Ok(await teachers.GetActiveTeachersAsync(onlyTeachers));
+    public async Task<ActionResult<List<Teacher>>> GetAll(CancellationToken ct) =>
+        Ok(await teachers.GetAllTeachersAsync(ct));
 
-    /// <summary>Получение преподавателя по ID сотрудника.</summary>
+    /// <summary>Получение преподавателя по ID в расписании.</summary>
     [HttpGet("{id:long}")]
-    public async Task<ActionResult<TeacherDto>> GetById(long id)
+    public async Task<ActionResult<Teacher>> GetById(long id, CancellationToken ct)
     {
         if (id <= 0) return BadRequest("Некорректный ID преподавателя");
-        var teacher = await teachers.GetTeacherByIdAsync(id);
+        var teacher = await teachers.GetTeacherByIdAsync(id, ct);
         return teacher == null ? NotFound("Преподаватель не найден") : Ok(teacher);
     }
 }

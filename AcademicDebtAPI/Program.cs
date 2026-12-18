@@ -57,8 +57,16 @@ builder.Services.AddHttpClient("TeachersApi", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["ExternalApis:TeachersUrl"]!);
     client.Timeout = TimeSpan.FromSeconds(5);
+    client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
 });
 builder.Services.AddScoped<TeachersService>();
+builder.Services.AddHttpClient("ScheduleApi", client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["ScheduleAPI:Url"]!);
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
+});
+builder.Services.AddScoped<ScheduleService>();
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {

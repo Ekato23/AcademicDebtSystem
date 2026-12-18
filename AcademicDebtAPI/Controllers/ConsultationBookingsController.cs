@@ -4,7 +4,6 @@ using Common.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using System.Data;
 using System.Net;
 using System.Net.Http.Json;
@@ -21,16 +20,16 @@ namespace AcademicDebtAPI.Controllers
     {
         AppDbContext context;
         AdmissionsService admissions;
-        ScheduleAPI scheduleAPI;
+        ScheduleService schedule;
 
         public ConsultationBookingsController(
             AppDbContext context,
             AdmissionsService admissions,
-            IOptions<ScheduleAPI> scheduleAPI)
+            ScheduleService schedule)
         {
             this.context = context;
             this.admissions = admissions;
-            this.scheduleAPI = scheduleAPI.Value;
+            this.schedule = schedule;
         }
 
         /// <summary>
@@ -79,33 +78,7 @@ namespace AcademicDebtAPI.Controllers
                         c.Room
                     }).ToListAsync();
 
-                List<Subject> subjects = new List<Subject>();
-
-                using (HttpClient client = new HttpClient())
-                {
-                    client.Timeout = TimeSpan.FromSeconds(15);
-
-                    using (HttpRequestMessage request =
-                        new HttpRequestMessage(
-                            HttpMethod.Get,
-                            scheduleAPI.Url.TrimEnd('/') +
-                            "/api/Subjects"))
-                    {
-                        using var response =
-                            await client.SendAsync(request);
-
-                        if (response.StatusCode == HttpStatusCode.OK)
-                        {
-                            subjects = await response.Content
-                                .ReadFromJsonAsync<List<Subject>>()
-                                ?? throw new System.Text.Json.JsonException(
-                                    "Пустой ответ сервиса");
-                        }
-                        else
-                            return StatusCode(503,
-                                "Сервис расписания недоступен");
-                    }
-                }
+                var subjects = await schedule.GetSubjectsAsync(HttpContext.RequestAborted);
 
                 var result = bookings.Select(b => new
                 {

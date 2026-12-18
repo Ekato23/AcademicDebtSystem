@@ -1,61 +1,23 @@
-﻿
-using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Services;
+using Common.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace AcademicDebtAPI.Controllers
+namespace AcademicDebtAPI.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[ServiceFilter(typeof(ExternalApiExceptionFilter))]
+public sealed class SubjectsController(ScheduleService schedule) : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class SubjectsController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<List<Subject>>> GetAll(CancellationToken ct) =>
+        Ok(await schedule.GetSubjectsAsync(ct));
+
+    [HttpGet("{id:long}")]
+    public async Task<ActionResult<Subject>> GetById(long id, CancellationToken ct)
     {
-        private readonly AppDbContext _context;
-
-        public SubjectsController(AppDbContext context)
-        {
-            _context = context;
-        }
-
-        // Получить все дисциплины
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var subjects = await _context.Subjects
-                .AsNoTracking()
-                .Select(x => new
-                {
-                    x.Id,
-                    x.Name,
-                    x.Code,
-                    x.Description,
-                    x.AssessmentCriteria
-                })
-                .ToListAsync();
-
-            return Ok(subjects);
-        }
-
-        // Получить дисциплину по ID
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(long id)
-        {
-            var subject = await _context.Subjects
-                .AsNoTracking()
-                .Where(x => x.Id == id)
-                .Select(x => new
-                {
-                    x.Id,
-                    x.Name,
-                    x.Code,
-                    x.Description,
-                    x.AssessmentCriteria
-                })
-                .FirstOrDefaultAsync();
-
-            if (subject == null)
-                return NotFound("Дисциплина не найдена");
-
-            return Ok(subject);
-        }
+        if (id <= 0) return BadRequest("Некорректный ID дисциплины");
+        var subject = await schedule.GetSubjectAsync(id, ct);
+        return subject == null ? NotFound("Дисциплина не найдена") : Ok(subject);
     }
 }
