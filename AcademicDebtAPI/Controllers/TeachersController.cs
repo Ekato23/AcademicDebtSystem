@@ -1,42 +1,28 @@
-﻿
-using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Services;
+using Common.DTOs;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace AcademicDebtAPI.Controllers
+namespace AcademicDebtAPI.Controllers;
+
+[ApiController]
+[Route("api/teachers")]
+[Tags("Преподаватели")]
+[ServiceFilter(typeof(ExternalApiExceptionFilter))]
+[ProducesResponseType(typeof(ProblemDetails), 502)]
+[ProducesResponseType(typeof(ProblemDetails), 503)]
+public sealed class TeachersController(TeachersService teachers) : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class TeachersController : ControllerBase
+    /// <summary>Действующие сотрудники; onlyTeachers=true оставляет преподавателей, как в AttendanceApi Казакова.</summary>
+    [HttpGet]
+    public async Task<ActionResult<List<TeacherDto>>> GetAll([FromQuery] bool onlyTeachers = false) =>
+        Ok(await teachers.GetActiveTeachersAsync(onlyTeachers));
+
+    /// <summary>Получение преподавателя по ID сотрудника.</summary>
+    [HttpGet("{id:long}")]
+    public async Task<ActionResult<TeacherDto>> GetById(long id)
     {
-        private readonly AppDbContext _context;
-
-        public TeachersController(AppDbContext context)
-        {
-            _context = context;
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var teachers = await _context.Teachers
-                .AsNoTracking()
-                .ToListAsync();
-
-            return Ok(teachers);
-        }
-
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(long id)
-        {
-            var teacher = await _context.Teachers
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == id);
-
-            if (teacher == null)
-                return NotFound("Преподаватель не найден");
-
-            return Ok(teacher);
-        }
+        if (id <= 0) return BadRequest("Некорректный ID преподавателя");
+        var teacher = await teachers.GetTeacherByIdAsync(id);
+        return teacher == null ? NotFound("Преподаватель не найден") : Ok(teacher);
     }
 }

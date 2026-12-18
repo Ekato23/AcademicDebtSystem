@@ -1,4 +1,5 @@
-﻿using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Services;
+using AcademicDebtAPI.Data;
 using Common.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -23,11 +24,13 @@ namespace AcademicDebtAPI.Controllers
     {
         AppDbContext context;
         ScheduleAPI scheduleAPI;
+        TeachersService teachers;
 
-        public ConsultationsController(AppDbContext context, IOptions<ScheduleAPI> scheduleAPI)
+        public ConsultationsController(AppDbContext context, IOptions<ScheduleAPI> scheduleAPI, TeachersService teachers)
         {
             this.context = context;
             this.scheduleAPI = scheduleAPI.Value;
+            this.teachers = teachers;
         }
 
         private bool CanEdit(long teacherId)
@@ -394,7 +397,7 @@ namespace AcademicDebtAPI.Controllers
             if (data.EndTime <= data.StartTime)
                 return StatusCode(400, "Время окончания должно быть позже времени начала.");
 
-            if (!(await GetExternal<Teacher>("/api/Teachers")).Any(t => t.Id == data.TeacherId))
+            if (!(await teachers.GetActiveTeachersAsync(onlyTeachers: true)).Any(t => t.EmployeeId == data.TeacherId))
                 return StatusCode(404, "Преподаватель не найден.");
 
             if (!(await GetExternal<Subject>("/api/Subjects")).Any(s => s.Id == data.SubjectId))
