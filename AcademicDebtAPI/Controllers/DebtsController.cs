@@ -1,4 +1,5 @@
-﻿using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Services;
+using AcademicDebtAPI.Data;
 using Common.Enums;
 using Common.Models;
 using Microsoft.AspNetCore.Authorization;
@@ -25,15 +26,17 @@ namespace AcademicDebtAPI.Controllers
     public class DebtsController : ControllerBase
     {
         AppDbContext _context;
-        AdmissionAPI admissionAPI;
+        AdmissionsService admissions;
+        TeachersService teachers;
         ScheduleAPI scheduleAPI;
 
         public DebtsController(AppDbContext context,
-            IOptions<AdmissionAPI> admissionAPI,
+            AdmissionsService admissions, TeachersService teachers,
             IOptions<ScheduleAPI> scheduleAPI)
         {
             _context = context;
-            this.admissionAPI = admissionAPI.Value;
+            this.admissions = admissions;
+            this.teachers = teachers;
             this.scheduleAPI = scheduleAPI.Value;
         }
 
@@ -151,7 +154,7 @@ namespace AcademicDebtAPI.Controllers
                     User.FindFirst("student_id")?.Value != studentId.ToString())
                     return StatusCode(403, "Недостаточно прав");
 
-                var student = await GetExternal<Applicant>(admissionAPI.Url, "/api/Students/" + studentId);
+                var student = await admissions.GetStudentAsync(studentId);
                 if (student == null || student.Status != "student")
                     return StatusCode(404, "Студент не найден.");
 
@@ -194,7 +197,7 @@ namespace AcademicDebtAPI.Controllers
                 if (groupId <= 0)
                     return StatusCode(400, "Некорректный ID");
 
-                var group = await GetExternal<Group>(admissionAPI.Url, "/api/Groups/" + groupId);
+                var group = await admissions.GetGroupAsync(groupId);
                 if (group == null)
                     return StatusCode(404, "Группа не найдена.");
 
@@ -380,18 +383,18 @@ namespace AcademicDebtAPI.Controllers
             if (data.Deadline < DateOnly.FromDateTime(DateTime.Today))
                 return StatusCode(400, "Срок ликвидации не может быть в прошлом.");
 
-            var student = await GetExternal<Applicant>(admissionAPI.Url, "/api/Students/" + data.StudentId);
+            var student = await admissions.GetStudentAsync(data.StudentId);
 
             if (student == null || student.Status != "student")
                 return StatusCode(404, "Студент не найден.");
 
-            if (await GetExternal<Group>(admissionAPI.Url, "/api/Groups/" + data.GroupId) == null)
+            if (await admissions.GetGroupAsync(data.GroupId) == null)
                 return StatusCode(404, "Группа не найдена.");
 
             if (student.GroupId != data.GroupId)
                 return StatusCode(400, "Студент не относится к указанной группе.");
 
-            if (await GetExternal<Teacher>(scheduleAPI.Url, "/api/Teachers/" + data.TeacherId) == null)
+            if (await teachers.GetTeacherByIdAsync(data.TeacherId) == null)
                 return StatusCode(404, "Преподаватель не найден.");
 
             if (await GetExternal<Subject>(scheduleAPI.Url, "/api/Subjects/" + data.SubjectId) == null)

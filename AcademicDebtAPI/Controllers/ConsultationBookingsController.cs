@@ -1,4 +1,5 @@
-﻿using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Services;
+using AcademicDebtAPI.Data;
 using Common.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,16 +20,16 @@ namespace AcademicDebtAPI.Controllers
     public class ConsultationBookingsController : ControllerBase
     {
         AppDbContext context;
-        AdmissionAPI admissionAPI;
+        AdmissionsService admissions;
         ScheduleAPI scheduleAPI;
 
         public ConsultationBookingsController(
             AppDbContext context,
-            IOptions<AdmissionAPI> admissionAPI,
+            AdmissionsService admissions,
             IOptions<ScheduleAPI> scheduleAPI)
         {
             this.context = context;
-            this.admissionAPI = admissionAPI.Value;
+            this.admissions = admissions;
             this.scheduleAPI = scheduleAPI.Value;
         }
 
@@ -195,33 +196,7 @@ namespace AcademicDebtAPI.Controllers
                     .Where(b => b.ConsultationId == id)
                     .ToListAsync();
 
-                List<Applicant> students = new List<Applicant>();
-
-                using (HttpClient client = new HttpClient())
-                {
-                    client.Timeout = TimeSpan.FromSeconds(15);
-
-                    using (HttpRequestMessage request =
-                        new HttpRequestMessage(
-                            HttpMethod.Get,
-                            admissionAPI.Url.TrimEnd('/') +
-                            "/api/Students"))
-                    {
-                        using var response =
-                            await client.SendAsync(request);
-
-                        if (response.StatusCode == HttpStatusCode.OK)
-                        {
-                            students = await response.Content
-                                .ReadFromJsonAsync<List<Applicant>>()
-                                ?? throw new System.Text.Json.JsonException(
-                                    "Пустой ответ сервиса");
-                        }
-                        else
-                            return StatusCode(503,
-                                "Сервис студентов недоступен");
-                    }
-                }
+                var students = await admissions.GetStudentsAsync(HttpContext.RequestAborted);
 
                 var result = (
                     from b in bookings
@@ -303,39 +278,12 @@ namespace AcademicDebtAPI.Controllers
                     return StatusCode(403,
                         "Не удалось определить студента");
 
-                Applicant? student = null;
+                var student = await admissions.GetStudentAsync(studentId, HttpContext.RequestAborted);
 
-                using (HttpClient client = new HttpClient())
-                {
-                    client.Timeout = TimeSpan.FromSeconds(15);
+                if (student == null)
+                    return StatusCode(404, "Студент не найден");
 
-                    using (HttpRequestMessage request =
-                        new HttpRequestMessage(
-                            HttpMethod.Get,
-                            admissionAPI.Url.TrimEnd('/') +
-                            "/api/Students/" + studentId))
-                    {
-                        using var response =
-                            await client.SendAsync(request);
-
-                        if (response.StatusCode == HttpStatusCode.OK)
-                        {
-                            student = await response.Content
-                                .ReadFromJsonAsync<Applicant>();
-                        }
-                        else if (response.StatusCode ==
-                                 HttpStatusCode.NotFound)
-                        {
-                            return StatusCode(404,
-                                "Студент не найден");
-                        }
-                        else
-                            return StatusCode(503,
-                                "Сервис студентов недоступен");
-                    }
-                }
-
-                if (student == null || student.Id != studentId)
+                if (student.Id != studentId)
                     return StatusCode(502,
                         "Сервис студентов вернул некорректные данные");
 
