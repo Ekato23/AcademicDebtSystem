@@ -2,4 +2,5 @@
   <Project Path="AcademicDebtAPI/AcademicDebtAPI.csproj" />
   <Project Path="AcademicDebtWPF/AcademicDebtWPF.csproj" />
   <Project Path="Common/Common.csproj" />
+  <Project Path="AcademicDebtAPI.Tests/AcademicDebtAPI.Tests.csproj" />
 </Solution>
