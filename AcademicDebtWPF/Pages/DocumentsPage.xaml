@@ -1,0 +1,11 @@
+<Page x:Class="AcademicDebtWPF.Pages.DocumentsPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Background="{StaticResource BackgroundBrush}">
+    <Grid Margin="35">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <StackPanel><TextBlock Text="Документы" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/><TextBlock Text="Распоряжения и направления на пересдачу" FontSize="15" Foreground="{StaticResource GrayBrush}" Margin="0,8,0,22"/></StackPanel>
+        <Border Grid.Row="1" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,18"><TextBlock Text="Документы формируются по данным задолженности и попытки пересдачи" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap"/></Border>
+        <Border Grid.Row="2" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10"><DataGrid x:Name="DocumentsGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" MinHeight="250"/></Border>
+    </Grid>
+</Page>
