@@ -6,6 +6,18 @@ namespace AcademicDebtAPI.Services;
 
 public sealed class TeachersService(IHttpClientFactory clients)
 {
+    public async Task<long?> FindTeacherIdByEmployeeIdAsync(long employeeId, CancellationToken ct = default)
+    {
+        using var client = clients.CreateClient("TeachersApi");
+        var links = await client.GetFromJsonAsync<List<TeacherLink>>("api/Teacher", ct)
+            ?? throw new JsonException("Пустой ответ сервиса преподавателей.");
+        var matches = links.Where(t => t.EmployeeId == employeeId && t.Id > 0).ToList();
+        if (matches.Count > 1) throw new JsonException("Сотрудник связан с несколькими преподавателями.");
+        return matches.SingleOrDefault()?.Id;
+    }
+
+    private sealed record TeacherLink(long Id, long? EmployeeId);
+
     public async Task<List<Teacher>> GetAllTeachersAsync(CancellationToken ct = default)
     {
         using var client = clients.CreateClient("TeachersApi");

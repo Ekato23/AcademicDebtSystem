@@ -1,4 +1,3 @@
-using System.Text;
 using AcademicDebtAPI.Controllers;
 using AcademicDebtAPI.Data;
 using AcademicDebtAPI.Services;
@@ -27,19 +26,19 @@ builder.Services.AddSwaggerGen(options =>
     });
     options.OperationFilter<AuthorizeOperationFilter>();
 });
-builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+builder.Services.AddSingleton<ApplicationTokenService>();
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+    .Configure<ApplicationTokenService>((options, tokens) =>
     {
         options.MapInboundClaims = false;
-        var jwt = builder.Configuration.GetSection("Jwt");
         options.TokenValidationParameters = new TokenValidationParameters
         {
-            ValidateIssuer = true, ValidIssuer = jwt["Issuer"],
-            ValidateAudience = true, ValidAudience = jwt["Audience"],
+            ValidateIssuer = true, ValidIssuer = tokens.Issuer,
+            ValidateAudience = true, ValidAudience = tokens.Audience,
             ValidateLifetime = true, ValidateIssuerSigningKey = true,
-            IssuerSigningKey = string.IsNullOrWhiteSpace(jwt["SigningKey"]) ? null
-                : new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt["SigningKey"]!)),
-            NameClaimType = "email", RoleClaimType = "role"
+            IssuerSigningKey = tokens.SigningKey,
+            NameClaimType = "name", RoleClaimType = "role"
         };
     });
 builder.Services.AddAuthorization();
@@ -67,6 +66,17 @@ builder.Services.AddHttpClient("ScheduleApi", client =>
     client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
 });
 builder.Services.AddScoped<ScheduleService>();
+builder.Services.AddHttpClient("AdmissionsLogin", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
+});
+builder.Services.AddHttpClient("HiringLogin", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(15);
+    client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
+});
+builder.Services.AddScoped<HiringAuthenticationService>();
 var app = builder.Build();
 if (app.Environment.IsDevelopment())
 {
