@@ -1,64 +1,31 @@
-﻿
-using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Services;
+using Common.DTOs;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
-namespace AcademicDebtAPI.Controllers
+namespace AcademicDebtAPI.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[ServiceFilter(typeof(ExternalApiExceptionFilter))]
+public sealed class TeachingAssignmentsController(ScheduleService schedule) : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class TeachingAssignmentsController : ControllerBase
+    [HttpGet]
+    public async Task<ActionResult<List<TeachingAssignmentDto>>> GetAll(CancellationToken ct) =>
+        Ok(await schedule.GetAssignmentsAsync(ct));
+
+    [HttpGet("{id:long}")]
+    public async Task<ActionResult<TeachingAssignmentDto>> GetById(long id, CancellationToken ct)
     {
-        private readonly AppDbContext _context;
-
-        public TeachingAssignmentsController(AppDbContext context)
-        {
-            _context = context;
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetAll()
-        {
-            var assignments = await _context.TeachingAssignments
-                .AsNoTracking()
-                .ToListAsync();
-
-            return Ok(assignments);
-        }
-
-        [HttpGet("{id}")]
-        public async Task<IActionResult> GetById(long id)
-        {
-            var assignment = await _context.TeachingAssignments
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x => x.Id == id);
-
-            if (assignment == null)
-                return NotFound("Назначение не найдено");
-
-            return Ok(assignment);
-        }
-
-        [HttpGet("teacher/{teacherId}")]
-        public async Task<IActionResult> GetByTeacher(long teacherId)
-        {
-            var assignments = await _context.TeachingAssignments
-                .AsNoTracking()
-                .Where(x => x.TeacherId == teacherId)
-                .ToListAsync();
-
-            return Ok(assignments);
-        }
-
-        [HttpGet("group/{groupId}")]
-        public async Task<IActionResult> GetByGroup(long groupId)
-        {
-            var assignments = await _context.TeachingAssignments
-                .AsNoTracking()
-                .Where(x => x.GroupId == groupId)
-                .ToListAsync();
-
-            return Ok(assignments);
-        }
+        if (id <= 0) return BadRequest("Некорректный ID закрепления");
+        var assignment = await schedule.GetAssignmentAsync(id, ct);
+        return assignment == null ? NotFound("Назначение не найдено") : Ok(assignment);
     }
+
+    [HttpGet("teacher/{teacherId:long}")]
+    public async Task<ActionResult<List<TeachingAssignmentDto>>> GetByTeacher(long teacherId, CancellationToken ct) =>
+        Ok((await schedule.GetAssignmentsAsync(ct)).Where(a => a.TeacherId == teacherId).ToList());
+
+    [HttpGet("group/{groupId:long}")]
+    public async Task<ActionResult<List<TeachingAssignmentDto>>> GetByGroup(long groupId, CancellationToken ct) =>
+        Ok((await schedule.GetAssignmentsAsync(ct)).Where(a => a.GroupId == groupId).ToList());
 }

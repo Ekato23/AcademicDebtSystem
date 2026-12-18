@@ -1,5 +1,6 @@
 ﻿
 using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Services;
 using Common.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -7,14 +8,17 @@ using Microsoft.EntityFrameworkCore;
 namespace AcademicDebtAPI.Controllers
 {
     [ApiController]
+    [ServiceFilter(typeof(ExternalApiExceptionFilter))]
     [Route("api/[controller]")]
     public class ReferralsController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly TeachersService _teachers;
 
-        public ReferralsController(AppDbContext context)
+        public ReferralsController(AppDbContext context, TeachersService teachers)
         {
             _context = context;
+            _teachers = teachers;
         }
 
         // Получить все направления
@@ -68,8 +72,7 @@ namespace AcademicDebtAPI.Controllers
             if (!attemptExists)
                 return BadRequest("Попытка пересдачи не найдена");
 
-            var teacherExists = await _context.Teachers
-                .AnyAsync(x => x.Id == request.CreatedBy);
+            var teacherExists = await _teachers.GetTeacherByIdAsync(request.CreatedBy) != null;
 
             if (!teacherExists)
                 return BadRequest("Преподаватель не найден");

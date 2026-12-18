@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -28,16 +27,16 @@ namespace AcademicDebtAPI.Controllers
         AppDbContext _context;
         AdmissionsService admissions;
         TeachersService teachers;
-        ScheduleAPI scheduleAPI;
+        ScheduleService schedule;
 
         public DebtsController(AppDbContext context,
             AdmissionsService admissions, TeachersService teachers,
-            IOptions<ScheduleAPI> scheduleAPI)
+            ScheduleService schedule)
         {
             _context = context;
             this.admissions = admissions;
             this.teachers = teachers;
-            this.scheduleAPI = scheduleAPI.Value;
+            this.schedule = schedule;
         }
 
         // Ограничение доступа к задолженностям
@@ -397,42 +396,21 @@ namespace AcademicDebtAPI.Controllers
             if (await teachers.GetTeacherByIdAsync(data.TeacherId) == null)
                 return StatusCode(404, "Преподаватель не найден.");
 
-            if (await GetExternal<Subject>(scheduleAPI.Url, "/api/Subjects/" + data.SubjectId) == null)
+            if (await schedule.GetSubjectAsync(data.SubjectId, HttpContext.RequestAborted) == null)
                 return StatusCode(404, "Дисциплина не найдена.");
 
-            var assignments = await GetExternal<List<TeachingAssignment>>(scheduleAPI.Url, "/api/TeachingAssignments");
+            var assignments = await schedule.GetAssignmentsAsync(HttpContext.RequestAborted);
             if (assignments == null)
                 return StatusCode(502, "Список закреплений недоступен");
             var assignment = assignments.Any(a =>
                     a.TeacherId == data.TeacherId &&
                     a.SubjectId == data.SubjectId &&
-                    a.GroupId == data.GroupId &&
-                    a.SemesterNumber == (int)data.Semester);
+                    a.GroupId == data.GroupId);
 
             if (!assignment)
-                return StatusCode(400, "Дисциплина не закреплена за преподавателем в данной группе и семестре.");
+                return StatusCode(400, "Дисциплина не закреплена за преподавателем в данной группе.");
 
             return null;
-        }
-        // Получение данных из внешнего API
-        private async Task<T?> GetExternal<T>(string url, string path)
-            where T : class
-        {
-            using (HttpClient client = new HttpClient())
-            {
-                client.Timeout = TimeSpan.FromSeconds(15);
-                using (HttpRequestMessage request = new HttpRequestMessage(
-                    HttpMethod.Get, url.TrimEnd('/') + path))
-                {
-                    using var response = await client.SendAsync(request);
-                    if (response.StatusCode == HttpStatusCode.NotFound)
-                        return null;
-                    if (response.StatusCode != HttpStatusCode.OK)
-                        throw new HttpRequestException("Внешний сервис недоступен");
-                    return await response.Content.ReadFromJsonAsync<T>()
-                        ?? throw new JsonException("Пустой ответ сервера");
-                }
-            }
         }
     }
 }

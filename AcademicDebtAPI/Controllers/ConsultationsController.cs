@@ -5,7 +5,6 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -23,13 +22,13 @@ namespace AcademicDebtAPI.Controllers
     public class ConsultationsController : ControllerBase
     {
         AppDbContext context;
-        ScheduleAPI scheduleAPI;
+        ScheduleService schedule;
         TeachersService teachers;
 
-        public ConsultationsController(AppDbContext context, IOptions<ScheduleAPI> scheduleAPI, TeachersService teachers)
+        public ConsultationsController(AppDbContext context, ScheduleService schedule, TeachersService teachers)
         {
             this.context = context;
-            this.scheduleAPI = scheduleAPI.Value;
+            this.schedule = schedule;
             this.teachers = teachers;
         }
 
@@ -163,7 +162,7 @@ namespace AcademicDebtAPI.Controllers
         {
             try
             {
-                if (!(await GetExternal<Subject>("/api/Subjects")).Any(s => s.Id == subjectId))
+                if (!(await schedule.GetSubjectsAsync(HttpContext.RequestAborted)).Any(s => s.Id == subjectId))
                     return StatusCode(404, "Дисциплина не найдена.");
 
                 return StatusCode(200, await GetDetails(subjectId).ToListAsync());
@@ -397,13 +396,13 @@ namespace AcademicDebtAPI.Controllers
             if (data.EndTime <= data.StartTime)
                 return StatusCode(400, "Время окончания должно быть позже времени начала.");
 
-            if (!(await teachers.GetActiveTeachersAsync(onlyTeachers: true)).Any(t => t.EmployeeId == data.TeacherId))
+            if (!(await teachers.GetAllTeachersAsync(HttpContext.RequestAborted)).Any(t => t.Id == data.TeacherId))
                 return StatusCode(404, "Преподаватель не найден.");
 
-            if (!(await GetExternal<Subject>("/api/Subjects")).Any(s => s.Id == data.SubjectId))
+            if (!(await schedule.GetSubjectsAsync(HttpContext.RequestAborted)).Any(s => s.Id == data.SubjectId))
                 return StatusCode(404, "Дисциплина не найдена.");
 
-            if (!(await GetExternal<TeachingAssignment>("/api/TeachingAssignments")).Any(a =>
+            if (!(await schedule.GetAssignmentsAsync(HttpContext.RequestAborted)).Any(a =>
                 a.TeacherId == data.TeacherId &&
                 a.SubjectId == data.SubjectId))
                 return StatusCode(400, "Дисциплина не закреплена за преподавателем.");
@@ -421,23 +420,6 @@ namespace AcademicDebtAPI.Controllers
                 return StatusCode(409, "Преподаватель или аудитория заняты в указанное время.");
 
             return null;
-        }
-        // Получение данных из сервиса расписания
-        private async Task<List<T>> GetExternal<T>(string path)
-        {
-            using (HttpClient client = new HttpClient())
-            {
-                client.Timeout = TimeSpan.FromSeconds(15);
-                using (HttpRequestMessage request = new HttpRequestMessage(
-                    HttpMethod.Get, scheduleAPI.Url.TrimEnd('/') + path))
-                {
-                    using var response = await client.SendAsync(request);
-                    if (response.StatusCode != HttpStatusCode.OK)
-                        throw new HttpRequestException("Сервис расписания недоступен");
-                    return await response.Content.ReadFromJsonAsync<List<T>>()
-                        ?? throw new JsonException("Пустой ответ сервиса");
-                }
-            }
         }
     }
 }
