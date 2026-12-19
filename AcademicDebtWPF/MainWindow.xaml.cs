@@ -25,6 +25,7 @@ public partial class MainWindow : Window
         }
 
         _debtsPage = new ListPage();
+        ApplyRoleNavigation();
         MainFrame.Content = new HomePage();
         PageTitle.Text = "Главная";
         UserInfoText.Text = GetUserCaption();
@@ -55,12 +56,28 @@ public partial class MainWindow : Window
             button.Background = button.Tag?.ToString() == activeSection ? (Brush)FindResource("RedBrush") : Brushes.Transparent;
     }
 
+    private void ApplyRoleNavigation()
+    {
+        var canManage = PromptDialog.IsRole("teacher") || PromptDialog.IsRole("department_head") || PromptDialog.IsRole("admin");
+        foreach (Button button in NavigationPanel.Children.OfType<Button>())
+        {
+            var section = button.Tag?.ToString();
+            button.Visibility = section switch
+            {
+                "Главная" or "Задолженности" or "Консультации" or "Настройки" => Visibility.Visible,
+                "Пересдачи" or "Документы" or "Студенты" when canManage => Visibility.Visible,
+                _ => Visibility.Collapsed
+            };
+        }
+    }
+
     public void Reauthenticate()
     {
         ApiClient.Logout();
         Hide();
         if (new LoginWindow().ShowDialog() == true)
         {
+            ApplyRoleNavigation();
             UserInfoText.Text = GetUserCaption();
             Show();
             MainFrame.Content = new HomePage();
@@ -70,8 +87,15 @@ public partial class MainWindow : Window
 
     private static string GetUserCaption()
     {
-        if (ApiClient.CurrentUser is not System.Text.Json.JsonElement user || user.ValueKind != System.Text.Json.JsonValueKind.Object) return "Подключено к API";
-        string? Read(string key) => user.EnumerateObject().FirstOrDefault(p => p.Name.Equals(key, StringComparison.OrdinalIgnoreCase)).Value.ValueKind is System.Text.Json.JsonValueKind.Undefined ? null : user.EnumerateObject().First(p => p.Name.Equals(key, StringComparison.OrdinalIgnoreCase)).Value.ToString();
-        return Read("login") ?? Read("email") ?? "Подключено к API";
+        var login = PromptDialog.CurrentUserValue("login") ?? PromptDialog.CurrentUserValue("email") ?? "Пользователь";
+        var role = PromptDialog.CurrentUserValue("role")?.ToLowerInvariant() switch
+        {
+            "student" => "Студент",
+            "teacher" => "Преподаватель",
+            "department_head" => "Заведующий отделением",
+            "admin" => "Администратор",
+            _ => ""
+        };
+        return role.Length == 0 ? login : $"{login} · {role}";
     }
 }

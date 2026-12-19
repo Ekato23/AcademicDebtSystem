@@ -19,6 +19,8 @@ public partial class ListPage : Page
     public ListPage()
     {
         InitializeComponent();
+        var canManage = PromptDialog.IsRole("teacher") || PromptDialog.IsRole("department_head") || PromptDialog.IsRole("admin");
+        EditDebtButton.Visibility = AddDebtButton.Visibility = canManage ? Visibility.Visible : Visibility.Collapsed;
         _debtsView = CollectionViewSource.GetDefaultView(_debts);
         DebtsGrid.ItemsSource = _debtsView;
         Loaded += async (_, _) => await LoadDebtsAsync();
@@ -37,12 +39,20 @@ public partial class ListPage : Page
         try
         {
             var debtsTask = ApiClient.GetAsync<List<DebtRecord>>("api/debts");
-            var studentsTask = ApiClient.GetAsync<List<StudentRecord>>("api/students");
             var groupsTask = ApiClient.GetAsync<List<GroupRecord>>("api/groups");
             var subjectsTask = ApiClient.GetAsync<List<SubjectRecord>>("api/subjects");
-            await Task.WhenAll(debtsTask, studentsTask, groupsTask, subjectsTask);
-
-            _students = studentsTask.Result.ToDictionary(x => x.Id, x => x.DisplayName);
+            await Task.WhenAll(debtsTask, groupsTask, subjectsTask);
+            if (PromptDialog.IsRole("student"))
+            {
+                var studentId = PromptDialog.CurrentUserId("studentId");
+                var studentName = PromptDialog.CurrentUserValue("login") ?? PromptDialog.CurrentUserValue("email") ?? "Мои задолженности";
+                _students = studentId.HasValue ? new Dictionary<long, string> { [studentId.Value] = studentName } : new Dictionary<long, string>();
+            }
+            else
+            {
+                var students = await ApiClient.GetAsync<List<StudentRecord>>("api/students");
+                _students = students.ToDictionary(x => x.Id, x => x.DisplayName);
+            }
             _groups = groupsTask.Result.ToDictionary(x => x.Id, x => x.Name);
             _subjects = subjectsTask.Result.ToDictionary(x => x.Id, x => x.Name);
             _debts.Clear();
@@ -52,7 +62,7 @@ public partial class ListPage : Page
             LoadFilters();
             UpdateStatistics();
             ApplyFilters();
-            StatusMessage.Text = $"Загружено записей: {_debts.Count}.";
+            StatusMessage.Text = PromptDialog.IsRole("student") ? $"Ваши задолженности: {_debts.Count}." : $"Загружено записей: {_debts.Count}.";
         }
         catch (Exception ex) { StatusMessage.Text = "Не удалось загрузить данные: " + ex.Message; }
     }

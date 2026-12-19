@@ -23,12 +23,15 @@ public partial class HomePage : Page
             await Task.WhenAll(debtsTask, attemptsTask, groupsTask, subjectsTask);
             var debts = debtsTask.Result;
             var attempts = attemptsTask.Result;
+            var visibleAttempts = PromptDialog.IsRole("student")
+                ? attempts.Where(a => debts.Any(d => d.Id == a.DebtId)).ToList()
+                : attempts;
             OpenDebtCount.Text = debts.Count(x => x.Status == 0).ToString();
             ClosedDebtCount.Text = debts.Count(x => x.Status == 2).ToString();
-            UpcomingCount.Text = attempts.Count(x => x.Result == 0 && x.ScheduledAt >= DateTime.Now).ToString();
+            UpcomingCount.Text = visibleAttempts.Count(x => x.Result == 0 && x.ScheduledAt >= DateTime.Now).ToString();
             var groups = groupsTask.Result.ToDictionary(x => x.Id, x => x.Name);
             var subjects = subjectsTask.Result.ToDictionary(x => x.Id, x => x.Name);
-            UpcomingGrid.ItemsSource = attempts.Where(x => x.Result == 0).OrderBy(x => x.ScheduledAt).Take(20).Select(x => new
+            UpcomingGrid.ItemsSource = visibleAttempts.Where(x => x.Result == 0).OrderBy(x => x.ScheduledAt).Take(20).Select(x => new
             {
                 Задолженность = x.DebtId,
                 Дисциплина = debts.FirstOrDefault(d => d.Id == x.DebtId) is { } d ? subjects.GetValueOrDefault(d.SubjectId, $"#{d.SubjectId}") : "Не найдена",

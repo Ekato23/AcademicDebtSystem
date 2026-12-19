@@ -218,8 +218,8 @@
                            VerticalAlignment="Center"/>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Content="Изменить выбранную" Click="EditDebt_Click" Padding="14,10" Margin="0,0,8,0"/>
-                    <Button Content="Добавить задолженность" Style="{StaticResource PrimaryButtonStyle}" Foreground="{StaticResource WhiteBrush}" Click="AddDebt_Click" Padding="18,10"/>
+                    <Button x:Name="EditDebtButton" Content="Изменить выбранную" Click="EditDebt_Click" Padding="14,10" Margin="0,0,8,0"/>
+                    <Button x:Name="AddDebtButton" Content="Добавить задолженность" Style="{StaticResource PrimaryButtonStyle}" Foreground="{StaticResource WhiteBrush}" Click="AddDebt_Click" Padding="18,10"/>
                 </StackPanel>
             </Grid>
 

@@ -41,4 +41,12 @@ public static class PromptDialog
                 if (property.Name.Equals(field, StringComparison.OrdinalIgnoreCase) && long.TryParse(property.Value.ToString(), out var id)) return id;
         return null;
     }
+
+    public static string? CurrentUserValue(string field)
+    {
+        if (ApiClient.CurrentUser is System.Text.Json.JsonElement user && user.ValueKind == System.Text.Json.JsonValueKind.Object)
+            foreach (var property in user.EnumerateObject())
+                if (property.Name.Equals(field, StringComparison.OrdinalIgnoreCase)) return property.Value.ToString();
+        return null;
+    }
 }

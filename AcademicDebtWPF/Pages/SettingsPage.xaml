@@ -4,8 +4,8 @@
       Background="{StaticResource BackgroundBrush}">
     <Grid Margin="35">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <StackPanel><TextBlock Text="Настройки" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/><TextBlock Text="Параметры работы системы" FontSize="15" Foreground="{StaticResource GrayBrush}" Margin="0,8,0,22"/></StackPanel>
-        <StackPanel Grid.Row="1" Margin="0,0,0,18"><TextBlock Text="Адрес сервера API" Foreground="{StaticResource DarkBrush}" FontWeight="SemiBold"/><TextBox x:Name="ApiUrlBox" Height="40" Padding="10" Margin="0,6,0,10"/><StackPanel Orientation="Horizontal"><Button Content="Сохранить адрес и войти заново" Click="SaveApi_Click" Padding="14,8" Style="{StaticResource PrimaryButtonStyle}" Foreground="White"/><Button Content="Выйти из аккаунта" Click="Logout_Click" Padding="14,8" Margin="8,0"/></StackPanel><TextBlock x:Name="StatusMessage" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,8,0,0" TextWrapping="Wrap"/></StackPanel>
+        <StackPanel><TextBlock Text="Учётная запись" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/><TextBlock Text="Ваша роль и доступные разделы определяются системой при входе" FontSize="15" Foreground="{StaticResource GrayBrush}" Margin="0,8,0,22" TextWrapping="Wrap"/></StackPanel>
+        <StackPanel Grid.Row="1" Margin="0,0,0,18"><TextBlock x:Name="StatusMessage" Foreground="{StaticResource SecondaryTextBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/><Button Content="Выйти из аккаунта" Click="Logout_Click" Padding="14,8" HorizontalAlignment="Left"/></StackPanel>
         <Border Grid.Row="2" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10"><DataGrid x:Name="SettingsGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" MinHeight="250"/></Border>
     </Grid>
 </Page>
