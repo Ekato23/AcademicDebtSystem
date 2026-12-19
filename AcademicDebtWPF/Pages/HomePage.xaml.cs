@@ -1,19 +1,43 @@
-using System;
 using System.Windows.Controls;
+using AcademicDebtWPF.Api;
 
-namespace AcademicDebtWPF.Pages
+namespace AcademicDebtWPF.Pages;
+
+public partial class HomePage : Page
 {
-    public partial class HomePage : Page
+    public HomePage()
     {
-        public HomePage()
+        InitializeComponent();
+        Loaded += async (_, _) => await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        StatusMessage.Text = "Загружаю сводку из API…";
+        try
         {
-            InitializeComponent();
-            UpcomingGrid.ItemsSource = new[]
+            var debtsTask = ApiClient.GetAsync<List<DebtRecord>>("api/debts");
+            var attemptsTask = ApiClient.GetAsync<List<RetakeRecord>>("api/retakeattempts");
+            var groupsTask = ApiClient.GetAsync<List<GroupRecord>>("api/groups");
+            var subjectsTask = ApiClient.GetAsync<List<SubjectRecord>>("api/subjects");
+            await Task.WhenAll(debtsTask, attemptsTask, groupsTask, subjectsTask);
+            var debts = debtsTask.Result;
+            var attempts = attemptsTask.Result;
+            OpenDebtCount.Text = debts.Count(x => x.Status == 0).ToString();
+            ClosedDebtCount.Text = debts.Count(x => x.Status == 2).ToString();
+            UpcomingCount.Text = attempts.Count(x => x.Result == 0 && x.ScheduledAt >= DateTime.Now).ToString();
+            var groups = groupsTask.Result.ToDictionary(x => x.Id, x => x.Name);
+            var subjects = subjectsTask.Result.ToDictionary(x => x.Id, x => x.Name);
+            UpcomingGrid.ItemsSource = attempts.Where(x => x.Result == 0).OrderBy(x => x.ScheduledAt).Take(20).Select(x => new
             {
-                new { Студент = "Иванов Иван", Группа = "ИСП-23-1", Дисциплина = "Программирование", Дата = DateTime.Today.AddDays(2).ToString("dd.MM.yyyy"), Статус = "Ожидает" },
-                new { Студент = "Петрова Анна", Группа = "ИСП-23-1", Дисциплина = "Базы данных", Дата = DateTime.Today.AddDays(4).ToString("dd.MM.yyyy"), Статус = "Ожидает" },
-                new { Студент = "Сидоров Максим", Группа = "ИСП-23-2", Дисциплина = "Информационные системы", Дата = DateTime.Today.AddDays(6).ToString("dd.MM.yyyy"), Статус = "Назначена комиссия" }
-            };
+                Задолженность = x.DebtId,
+                Дисциплина = debts.FirstOrDefault(d => d.Id == x.DebtId) is { } d ? subjects.GetValueOrDefault(d.SubjectId, $"#{d.SubjectId}") : "Не найдена",
+                Попытка = x.AttemptNumber,
+                Дата = x.ScheduledAt.ToString("dd.MM.yyyy HH:mm"),
+                Аудитория = x.Room
+            }).ToList();
+            StatusMessage.Text = $"Сводка обновлена. Активных долгов: {debts.Count(x => x.Status == 0)}; групп: {groups.Count}.";
         }
+        catch (Exception ex) { StatusMessage.Text = "Не удалось загрузить сводку: " + ex.Message; }
     }
 }

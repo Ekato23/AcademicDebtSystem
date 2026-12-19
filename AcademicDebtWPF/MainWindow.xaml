@@ -46,11 +46,12 @@
             </Grid.RowDefinitions>
             <Border Grid.Row="0" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid Margin="30,0">
-                    <TextBlock Text="Задолженности" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
-                    <TextBlock Text="Рабочее пространство" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource GrayBrush}" FontSize="13"/>
+                    <TextBlock x:Name="PageTitle" Text="Главная" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="UserInfoText" Text="Подключено к API" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource GrayBrush}" FontSize="13"/>
                 </Grid>
             </Border>
             <Frame x:Name="MainFrame" Grid.Row="1" NavigationUIVisibility="Hidden" Background="{StaticResource BackgroundBrush}"/>
         </Grid>
     </Grid>
 </Window>
+

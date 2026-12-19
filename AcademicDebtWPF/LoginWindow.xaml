@@ -1,0 +1,21 @@
+<Window x:Class="AcademicDebtWPF.LoginWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Вход в RetakeFlow" Height="470" Width="500" ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen" Background="{StaticResource BackgroundBrush}">
+    <Grid Margin="32">
+        <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="RetakeFlow" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+            <TextBlock Text="Войдите через учётную запись системы" Margin="0,6,0,24" Foreground="{StaticResource GrayBrush}"/>
+            <TextBlock Text="Адрес API"/>
+            <TextBox x:Name="ApiUrlBox" Height="38" Padding="8" Margin="0,5,0,14" Text="http://localhost:5208/"/>
+            <TextBlock Text="Логин или почта"/>
+            <TextBox x:Name="LoginBox" Height="38" Padding="8" Margin="0,5,0,14"/>
+            <TextBlock Text="Пароль"/>
+            <PasswordBox x:Name="PasswordBox" Height="38" Padding="8" Margin="0,5,0,10"/>
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource RedBrush}" TextWrapping="Wrap" MinHeight="34"/>
+            <Button x:Name="LoginButton" Content="Войти" Height="44" Click="Login_Click" IsDefault="True"
+                    Style="{StaticResource PrimaryButtonStyle}" Foreground="White" Margin="0,7,0,0"/>
+        </StackPanel>
+    </Grid>
+</Window>

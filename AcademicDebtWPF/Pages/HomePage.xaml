@@ -14,17 +14,18 @@
         </StackPanel>
         <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,18">
             <Border Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,10,0">
-                <StackPanel><TextBlock Text="Открытые задолженности" Foreground="{StaticResource GrayBrush}"/><TextBlock Text="3" FontSize="30" FontWeight="Bold" Foreground="{StaticResource RedBrush}" Margin="0,6,0,0"/></StackPanel>
+                <StackPanel><TextBlock Text="Открытые задолженности" Foreground="{StaticResource GrayBrush}"/><TextBlock x:Name="OpenDebtCount" Text="—" FontSize="30" FontWeight="Bold" Foreground="{StaticResource RedBrush}" Margin="0,6,0,0"/></StackPanel>
             </Border>
             <Border Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="5,0">
-                <StackPanel><TextBlock Text="Ближайшие пересдачи" Foreground="{StaticResource GrayBrush}"/><TextBlock Text="2" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,6,0,0"/></StackPanel>
+                <StackPanel><TextBlock Text="Ближайшие пересдачи" Foreground="{StaticResource GrayBrush}"/><TextBlock x:Name="UpcomingCount" Text="—" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,6,0,0"/></StackPanel>
             </Border>
             <Border Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="10,0,0,0">
-                <StackPanel><TextBlock Text="Закрытые задолженности" Foreground="{StaticResource GrayBrush}"/><TextBlock Text="2" FontSize="30" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" Margin="0,6,0,0"/></StackPanel>
+                <StackPanel><TextBlock Text="Закрытые задолженности" Foreground="{StaticResource GrayBrush}"/><TextBlock x:Name="ClosedDebtCount" Text="—" FontSize="30" FontWeight="Bold" Foreground="{StaticResource SuccessBrush}" Margin="0,6,0,0"/></StackPanel>
             </Border>
         </UniformGrid>
         <Border Grid.Row="2" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10">
-            <DataGrid x:Name="UpcomingGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" MinHeight="250"/>
+            <StackPanel><TextBlock x:Name="StatusMessage" Foreground="{StaticResource SecondaryTextBrush}" Margin="4,2,4,8" TextWrapping="Wrap"/><DataGrid x:Name="UpcomingGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" MinHeight="250"/></StackPanel>
         </Border>
     </Grid>
 </Page>
+
