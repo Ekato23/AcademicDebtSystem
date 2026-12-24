@@ -24,13 +24,13 @@
                     <TextBlock Text="Пермский авиационный техникум" Foreground="{StaticResource GrayBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,5,0,0"/>
                 </StackPanel>
                 <StackPanel x:Name="NavigationPanel" Margin="12,0">
-                    <Button Content="Главная" Tag="Главная" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
-                    <Button Content="Задолженности" Tag="Задолженности" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
-                    <Button Content="Пересдачи" Tag="Пересдачи" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
-                    <Button Content="Документы" Tag="Документы" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
-                    <Button Content="Студенты" Tag="Студенты" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
-                    <Button Content="Консультации" Tag="Консультации" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
-                    <Button Content="Настройки" Tag="Настройки" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button x:Name="HomeNavigation" Content="Главная" Tag="Главная" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button x:Name="DebtsNavigation" Content="Задолженности" Tag="Задолженности" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button x:Name="RetakesNavigation" Content="Пересдачи" Tag="Пересдачи" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button x:Name="DocumentsNavigation" Content="Документы" Tag="Документы" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button x:Name="StudentsNavigation" Content="Студенты" Tag="Студенты" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button x:Name="ConsultationsNavigation" Content="Консультации" Tag="Консультации" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button x:Name="SettingsNavigation" Content="Настройки" Tag="Настройки" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="20,20">
                     <Border Height="1" Background="{StaticResource HoverBrush}" Margin="0,0,0,15"/>
@@ -46,11 +46,12 @@
             </Grid.RowDefinitions>
             <Border Grid.Row="0" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid Margin="30,0">
-                    <TextBlock Text="Задолженности" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
-                    <TextBlock Text="Рабочее пространство" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource GrayBrush}" FontSize="13"/>
+                    <TextBlock x:Name="PageTitle" Text="Главная" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="UserInfoText" Text="Подключено к API" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource GrayBrush}" FontSize="13"/>
                 </Grid>
             </Border>
             <Frame x:Name="MainFrame" Grid.Row="1" NavigationUIVisibility="Hidden" Background="{StaticResource BackgroundBrush}"/>
         </Grid>
     </Grid>
 </Window>
+

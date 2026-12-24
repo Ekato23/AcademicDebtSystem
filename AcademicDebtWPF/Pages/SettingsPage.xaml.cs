@@ -1,18 +1,41 @@
+using System.Windows;
 using System.Windows.Controls;
+using AcademicDebtWPF.Api;
 
-namespace AcademicDebtWPF.Pages
+namespace AcademicDebtWPF.Pages;
+
+public partial class SettingsPage : Page
 {
-    public partial class SettingsPage : Page
+    public SettingsPage()
     {
-        public SettingsPage()
+        InitializeComponent();
+        var user = ApiClient.CurrentUser;
+        var details = new List<object>
         {
-            InitializeComponent();
-            SettingsGrid.ItemsSource = new[]
-            {
-                new { Параметр = "Цветовая тема", Значение = "Фирменная" },
-                new { Параметр = "Уведомления о пересдачах", Значение = "В разработке" },
-                new { Параметр = "Версия приложения", Значение = "Учебная" }
-            };
-        }
+            new { Параметр = "Логин", Значение = Read(user, "login") ?? "—" },
+            new { Параметр = "Почта", Значение = Read(user, "email") ?? "—" },
+            new { Параметр = "Роль", Значение = RoleLabel(Read(user, "role")) },
+            new { Параметр = "Доступ", Значение = ApiClient.IsAuthenticated ? "Авторизация выполнена" : "Нет подключения" }
+        };
+        SettingsGrid.ItemsSource = details;
+        StatusMessage.Text = "Управление задолженностями и разделами доступно согласно вашей роли.";
     }
+
+    private static string? Read(System.Text.Json.JsonElement? value, string name)
+    {
+        if (value is not System.Text.Json.JsonElement json || json.ValueKind != System.Text.Json.JsonValueKind.Object) return null;
+        foreach (var property in json.EnumerateObject()) if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return property.Value.ToString();
+        return null;
+    }
+
+    private void Logout_Click(object sender, RoutedEventArgs e) => (Window.GetWindow(this) as MainWindow)?.Reauthenticate();
+
+    private static string RoleLabel(string? role) => role?.ToLowerInvariant() switch
+    {
+        "student" => "Студент",
+        "teacher" => "Преподаватель",
+        "department_head" => "Заведующий отделением",
+        "admin" => "Администратор",
+        _ => "Не определена"
+    };
 }

@@ -1,18 +1,32 @@
 using System.Windows.Controls;
+using AcademicDebtWPF.Api;
 
-namespace AcademicDebtWPF.Pages
+namespace AcademicDebtWPF.Pages;
+
+public partial class StudentsPage : Page
 {
-    public partial class StudentsPage : Page
+    public StudentsPage()
     {
-        public StudentsPage()
+        InitializeComponent();
+        Loaded += async (_, _) => await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        StatusMessage.Text = "Загружаю студентов и задолженности…";
+        try
         {
-            InitializeComponent();
-            StudentsGrid.ItemsSource = new[]
+            var studentsTask = ApiClient.GetAsync<List<StudentRecord>>("api/students");
+            var debtsTask = ApiClient.GetAsync<List<DebtRecord>>("api/debts");
+            await Task.WhenAll(studentsTask, debtsTask);
+            var debts = debtsTask.Result;
+            StudentsGrid.ItemsSource = studentsTask.Result.OrderBy(s => s.DisplayName).Select(s =>
             {
-                new { ФИО = "Иванов Иван", Группа = "ИСП-23-1", ОткрытыеЗадолженности = 1, ВсегоЗадолженностей = 1 },
-                new { ФИО = "Петрова Анна", Группа = "ИСП-23-1", ОткрытыеЗадолженности = 1, ВсегоЗадолженностей = 2 },
-                new { ФИО = "Сидоров Максим", Группа = "ИСП-23-2", ОткрытыеЗадолженности = 0, ВсегоЗадолженностей = 1 }
-            };
+                var ownDebts = debts.Where(d => d.StudentId == s.Id).ToList();
+                return new { Студент = s.DisplayName, Группа = s.GroupName ?? "—", ОткрытыхЗадолженностей = ownDebts.Count(d => d.Status == 0), ВсегоЗадолженностей = ownDebts.Count };
+            }).ToList();
+            StatusMessage.Text = $"Студентов: {studentsTask.Result.Count}; задолженностей: {debts.Count}.";
         }
+        catch (Exception ex) { StatusMessage.Text = "Не удалось загрузить список студентов: " + ex.Message; }
     }
 }

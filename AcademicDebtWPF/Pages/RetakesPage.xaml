@@ -5,7 +5,8 @@
     <Grid Margin="35">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel><TextBlock Text="Пересдачи" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/><TextBlock Text="Попытки сдачи и назначенные даты" FontSize="15" Foreground="{StaticResource GrayBrush}" Margin="0,8,0,22"/></StackPanel>
-        <Border Grid.Row="1" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,18"><TextBlock Text="Попытки отображаются отдельно, чтобы сохранялась история сдачи" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap"/></Border>
+        <StackPanel Grid.Row="1" Margin="0,0,0,14"><TextBlock x:Name="StatusMessage" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/><WrapPanel><Button Content="Назначить 1-ю попытку" Click="AddFirst_Click" Padding="12,8"/><Button Content="Назначить 2-ю попытку" Click="AddSecond_Click" Padding="12,8" Margin="8,0"/><Button Content="Обновить расписание" Click="Edit_Click" Padding="12,8"/><Button Content="Результат: сдал" Click="Passed_Click" Padding="12,8" Margin="8,0"/><Button Content="Результат: не сдал" Click="Failed_Click" Padding="12,8"/><Button Content="Не явился" Click="Absent_Click" Padding="12,8" Margin="8,0"/><Button Content="Отменить попытку" Click="Cancelled_Click" Padding="12,8"/></WrapPanel></StackPanel>
         <Border Grid.Row="2" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10"><DataGrid x:Name="RetakesGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" MinHeight="250"/></Border>
     </Grid>
 </Page>
+
