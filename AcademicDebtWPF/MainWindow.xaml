@@ -26,6 +26,7 @@
                 <StackPanel x:Name="NavigationPanel" Margin="12,0">
                     <Button x:Name="HomeNavigation" Content="Главная" Tag="Главная" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                     <Button x:Name="DebtsNavigation" Content="Задолженности" Tag="Задолженности" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button x:Name="AiNavigation" Content="Анализ ИИ" Tag="Анализ ИИ" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                     <Button x:Name="RetakesNavigation" Content="Пересдачи" Tag="Пересдачи" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                     <Button x:Name="DocumentsNavigation" Content="Документы" Tag="Документы" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                     <Button x:Name="StudentsNavigation" Content="Студенты" Tag="Студенты" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
@@ -54,4 +55,3 @@
         </Grid>
     </Grid>
 </Window>
-

@@ -9,7 +9,8 @@ namespace AcademicDebtWPF.Api;
 public static class ApiClient
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private static readonly HttpClient Http = CreateHttpClient(30);
+    private static readonly HttpClient AiHttp = CreateHttpClient(120);
     private static string _baseUrl = LoadBaseUrl();
     private static string? _token;
 
@@ -64,7 +65,8 @@ public static class ApiClient
         if (!string.IsNullOrWhiteSpace(_token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
 
         request.RequestUri = new Uri(new Uri(_baseUrl), path);
-        using var response = await Http.SendAsync(request, ct);
+        var client = path.EndsWith("/ai/analysis", StringComparison.OrdinalIgnoreCase) ? AiHttp : Http;
+        using var response = await client.SendAsync(request, ct);
         var content = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
@@ -73,6 +75,13 @@ public static class ApiClient
         }
         if (typeof(T) == typeof(object) || string.IsNullOrWhiteSpace(content)) return default!;
         return JsonSerializer.Deserialize<T>(content, JsonOptions)!;
+    }
+
+    private static HttpClient CreateHttpClient(int timeoutSeconds)
+    {
+        var client = new HttpClient { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
+        client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
+        return client;
     }
 
     private static bool FindString(JsonElement element, string property, out string value)

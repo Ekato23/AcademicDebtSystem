@@ -10,6 +10,7 @@ namespace AcademicDebtWPF;
 public partial class MainWindow : Window
 {
     private ListPage? _debtsPage;
+    private AiAnalysisPage? _aiPage;
 
     public MainWindow()
     {
@@ -40,6 +41,7 @@ public partial class MainWindow : Window
         {
             "Главная" => new HomePage(),
             "Задолженности" => _debtsPage!,
+            "Анализ ИИ" when PromptDialog.IsRole("student") => _aiPage ??= new AiAnalysisPage(),
             "Пересдачи" => new RetakesPage(),
             "Документы" => new DocumentsPage(),
             "Студенты" => new StudentsPage(),
@@ -65,6 +67,7 @@ public partial class MainWindow : Window
             button.Visibility = section switch
             {
                 "Главная" or "Задолженности" or "Консультации" or "Настройки" => Visibility.Visible,
+                "Анализ ИИ" when PromptDialog.IsRole("student") => Visibility.Visible,
                 "Пересдачи" or "Документы" or "Студенты" when canManage => Visibility.Visible,
                 _ => Visibility.Collapsed
             };
@@ -73,14 +76,20 @@ public partial class MainWindow : Window
 
     public void Reauthenticate()
     {
+        _aiPage?.ClearSession();
+        _aiPage = null;
+        _debtsPage = null;
         ApiClient.Logout();
         Hide();
         if (new LoginWindow().ShowDialog() == true)
         {
+            _debtsPage = new ListPage();
             ApplyRoleNavigation();
             UserInfoText.Text = GetUserCaption();
             Show();
             MainFrame.Content = new HomePage();
+            PageTitle.Text = "Главная";
+            SetActiveNavigation("Главная");
         }
         else Application.Current.Shutdown();
     }

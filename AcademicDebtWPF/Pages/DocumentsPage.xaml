@@ -9,4 +9,3 @@
         <Border Grid.Row="2" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10"><DataGrid x:Name="DocumentsGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" MinHeight="250"/></Border>
     </Grid>
 </Page>
-

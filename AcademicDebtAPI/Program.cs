@@ -1,4 +1,6 @@
 using AcademicDebtAPI.Controllers;
+using AcademicDebtAPI.Classes;
+using AcademicDebtAPI.GigaChat;
 using AcademicDebtAPI.Data;
 using AcademicDebtAPI.Services;
 using AcademicDebtAPI.Swagger;
@@ -77,7 +79,24 @@ builder.Services.AddHttpClient("HiringLogin", client =>
     client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
 });
 builder.Services.AddScoped<HiringAuthenticationService>();
+builder.Services.Configure<GigaChatOptions>(builder.Configuration.GetSection("GigaChat"));
+builder.Services.AddHttpClient("GigaChatOAuth", client => client.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddHttpClient("GigaChat", client => client.Timeout = TimeSpan.FromSeconds(90));
+builder.Services.AddSingleton<GigaChatService>();
 var app = builder.Build();
+if (app.Configuration.GetValue("Database:InitializeOnStartup", true))
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    try
+    {
+        var created = await DatabaseInitializer.InitializeAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+        app.Logger.LogInformation(created ? "База данных и таблицы созданы." : "Используется существующая база данных.");
+    }
+    catch (Exception ex) when (DatabaseInitializer.IsDatabaseError(ex))
+    {
+        app.Logger.LogError(ex, "Не удалось создать или открыть базу. Запустите MySQL и проверьте ConnectionStrings:DefaultConnection.");
+    }
+}
 if (app.Environment.IsDevelopment())
 {
     app.UseDeveloperExceptionPage();
