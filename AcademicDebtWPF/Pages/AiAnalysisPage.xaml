@@ -1,0 +1,74 @@
+<Page x:Class="AcademicDebtWPF.Pages.AiAnalysisPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      Title="Анализ ИИ" Background="{StaticResource BackgroundBrush}" Unloaded="Page_Unloaded">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="35">
+            <TextBlock Text="Анализ ИИ" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
+            <TextBlock Text="Разберитесь в замечаниях преподавателя и составьте план подготовки к пересдаче."
+                       Foreground="{StaticResource GrayBrush}" FontSize="15" TextWrapping="Wrap" Margin="0,8,0,25"/>
+            <Border x:Name="LoginPanel" Background="{StaticResource WhiteBrush}" CornerRadius="10"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="24" Margin="0,0,0,20">
+                <StackPanel>
+                    <TextBlock Text="Вход студента" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource DarkBrush}"/>
+                    <TextBlock Text="Войдите, чтобы открыть свои задолженности и получить рекомендации."
+                               TextWrapping="Wrap" Foreground="{StaticResource GrayBrush}" Margin="0,8,0,18"/>
+                    <TextBlock Text="Адрес сервера" Foreground="{StaticResource GrayBrush}"/>
+                    <TextBox x:Name="ApiAddress" Text="http://localhost:5208/"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Логин или почта" Foreground="{StaticResource GrayBrush}"/>
+                            <TextBox x:Name="LoginBox"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Пароль" Foreground="{StaticResource GrayBrush}"/>
+                            <PasswordBox x:Name="PasswordBox"/>
+                        </StackPanel>
+                    </Grid>
+                    <Button x:Name="LoginButton" Content="Войти" Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Left" MinWidth="140" Click="Login_Click"/>
+                </StackPanel>
+            </Border>
+            <StackPanel x:Name="AnalysisPanel" Visibility="Collapsed">
+                <Grid Margin="0,0,0,18">
+                    <TextBlock x:Name="ProfileText" VerticalAlignment="Center" Foreground="{StaticResource GrayBrush}"/>
+                    <Button x:Name="LogoutButton" Content="Выйти" HorizontalAlignment="Right" Click="Logout_Click"/>
+                </Grid>
+                <Border Background="{StaticResource WhiteBrush}" CornerRadius="10" BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1" Padding="24" Margin="0,0,0,20">
+                    <StackPanel>
+                        <TextBlock Text="Моя задолженность" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource DarkBrush}"/>
+                        <ComboBox x:Name="DebtSelector" DisplayMemberPath="DisplayName" SelectionChanged="Debt_Changed" Margin="0,14,0,14"/>
+                        <TextBlock x:Name="EmptyDebtsText" Text="У вас пока нет задолженностей для анализа." Visibility="Collapsed"
+                                   Foreground="{StaticResource GrayBrush}" TextWrapping="Wrap"/>
+                        <TextBlock Text="Комментарий преподавателя" Foreground="{StaticResource GrayBrush}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="CommentText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="85" MaxHeight="180" VerticalScrollBarVisibility="Auto"/>
+                        <TextBlock Text="Описание дисциплины" Foreground="{StaticResource GrayBrush}" Margin="0,4,0,4"/>
+                        <TextBox x:Name="DescriptionText" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="85" MaxHeight="180" VerticalScrollBarVisibility="Auto"/>
+                        <WrapPanel Margin="0,8,0,0">
+                            <Button x:Name="AnalyzeButton" Content="Анализ ИИ" IsEnabled="False" Style="{StaticResource PrimaryButtonStyle}"
+                                    MinWidth="160" Click="Analyze_Click" Margin="0,0,12,0"/>
+                            <Button x:Name="CancelButton" Content="Отменить" Visibility="Collapsed" Click="Cancel_Click"/>
+                        </WrapPanel>
+                        <TextBlock Text="По нажатию кнопки комментарий и описание дисциплины отправятся в GigaChat."
+                                   TextWrapping="Wrap" Foreground="{StaticResource GrayBrush}" FontSize="12" Margin="0,12,0,0"/>
+                    </StackPanel>
+                </Border>
+                <Border Background="{StaticResource WhiteBrush}" CornerRadius="10" BorderBrush="{StaticResource BorderBrush}"
+                        BorderThickness="1" Padding="24">
+                    <StackPanel>
+                        <TextBlock Text="Что улучшить" FontSize="22" FontWeight="SemiBold" Foreground="{StaticResource DarkBrush}"/>
+                        <TextBlock Text="Рекомендации по замечанию преподавателя и материалам дисциплины"
+                                   Foreground="{StaticResource GrayBrush}" TextWrapping="Wrap" Margin="0,6,0,14"/>
+                        <TextBox x:Name="AnalysisText" Text="Выберите задолженность и нажмите «Анализ ИИ»."
+                                 IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" MinHeight="200"
+                                 VerticalScrollBarVisibility="Auto" MaxHeight="600"/>
+                        <TextBlock x:Name="GeneratedText" Foreground="{StaticResource GrayBrush}" FontSize="12"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="{StaticResource GrayBrush}" Margin="0,16,0,0"/>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

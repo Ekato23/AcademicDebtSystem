@@ -26,6 +26,7 @@
                 <StackPanel x:Name="NavigationPanel" Margin="12,0">
                     <Button Content="Главная" Tag="Главная" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                     <Button Content="Задолженности" Tag="Задолженности" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
+                    <Button Content="Анализ ИИ" Tag="Анализ ИИ" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                     <Button Content="Пересдачи" Tag="Пересдачи" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                     <Button Content="Документы" Tag="Документы" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
                     <Button Content="Студенты" Tag="Студенты" Click="Navigation_Click" Style="{StaticResource NavigationButtonStyle}"/>
@@ -46,7 +47,7 @@
             </Grid.RowDefinitions>
             <Border Grid.Row="0" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
                 <Grid Margin="30,0">
-                    <TextBlock Text="Задолженности" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="PageTitle" Text="Задолженности" FontSize="22" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" VerticalAlignment="Center"/>
                     <TextBlock Text="Рабочее пространство" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{StaticResource GrayBrush}" FontSize="13"/>
                 </Grid>
             </Border>

@@ -9,11 +9,13 @@ namespace AcademicDebtWPF
     public partial class MainWindow : Window
     {
         private readonly ListPage _debtsPage;
+        private readonly AiAnalysisPage _aiPage;
 
         public MainWindow()
         {
             InitializeComponent();
             _debtsPage = new ListPage();
+            _aiPage = new AiAnalysisPage();
             MainFrame.Content = _debtsPage;
             SetActiveNavigation("Задолженности");
         }
@@ -29,6 +31,7 @@ namespace AcademicDebtWPF
             {
                 "Главная" => new HomePage(),
                 "Задолженности" => _debtsPage,
+                "Анализ ИИ" => _aiPage,
                 "Пересдачи" => new RetakesPage(),
                 "Документы" => new DocumentsPage(),
                 "Студенты" => new StudentsPage(),
