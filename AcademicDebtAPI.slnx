@@ -1,5 +1,7 @@
 <Solution>
   <Project Path="AcademicDebtAPI/AcademicDebtAPI.csproj" />
   <Project Path="AcademicDebtWPF/AcademicDebtWPF.csproj" />
-  <Project Path="Common/Common.csproj" />
+  <Project Path="Common/Common.csproj">
+    <Build Solution="Debug|*" Project="false" />
+  </Project>
 </Solution>
