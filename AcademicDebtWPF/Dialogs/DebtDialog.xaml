@@ -1,50 +1,26 @@
 <Window x:Class="AcademicDebtWPF.Dialogs.DebtDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Добавить задолженность"
-        Width="540"
-        Height="650"
-        MinWidth="500"
-        MinHeight="600"
-        WindowStartupLocation="CenterOwner"
-        ResizeMode="NoResize"
-        Background="{StaticResource BackgroundBrush}">
-    <Grid Margin="28">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
-        </Grid.RowDefinitions>
-        <StackPanel>
-            <TextBlock Text="Новая задолженность" FontSize="24" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/>
-            <TextBlock Text="Заполни данные студента и аттестации" FontSize="14" Foreground="{StaticResource GrayBrush}" Margin="0,6,0,20"/>
-        </StackPanel>
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <TextBlock Text="ФИО студента" Foreground="{StaticResource SecondaryTextBrush}"/>
-                <TextBox x:Name="StudentNameBox" ToolTip="Например, Иванов Иван Иванович"/>
-                <TextBlock Text="Учебная группа" Foreground="{StaticResource SecondaryTextBrush}"/>
-                <TextBox x:Name="GroupNameBox"/>
-                <TextBlock Text="Дисциплина" Foreground="{StaticResource SecondaryTextBrush}"/>
-                <TextBox x:Name="SubjectBox"/>
-                <TextBlock Text="Вид аттестации" Foreground="{StaticResource SecondaryTextBrush}"/>
-                <ComboBox x:Name="AttestationBox" SelectedIndex="0">
-                    <ComboBoxItem Content="Экзамен"/>
-                    <ComboBoxItem Content="Зачёт"/>
-                    <ComboBoxItem Content="Дифференцированный зачёт"/>
-                </ComboBox>
-                <TextBlock Text="Семестр" Foreground="{StaticResource SecondaryTextBrush}"/>
-                <ComboBox x:Name="SemesterBox" SelectedIndex="0">
-                    <ComboBoxItem Content="1 семестр"/>
-                    <ComboBoxItem Content="2 семестр"/>
-                </ComboBox>
-                <TextBlock Text="Срок сдачи" Foreground="{StaticResource SecondaryTextBrush}"/>
-                <DatePicker x:Name="DeadlinePicker"/>
+        Title="Задолженность" Height="590" Width="560" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource BackgroundBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="26">
+            <TextBlock x:Name="WindowTitle" Text="Новая задолженность" FontSize="25" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,18"/>
+            <TextBlock Text="Студент"/><ComboBox x:Name="StudentBox" Height="38" Margin="0,5,0,12" DisplayMemberPath="DisplayName" SelectionChanged="Student_Changed"/>
+            <TextBlock Text="Группа студента"/><TextBox x:Name="GroupBox" Height="38" Padding="8" Margin="0,5,0,12" IsReadOnly="True"/>
+            <TextBlock Text="Дисциплина"/><ComboBox x:Name="SubjectBox" Height="38" Margin="0,5,0,12" DisplayMemberPath="Name" SelectionChanged="Subject_Changed"/>
+            <TextBlock Text="Преподаватель"/><ComboBox x:Name="TeacherBox" Height="38" Margin="0,5,0,12" DisplayMemberPath="DisplayName"/>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="12"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel><TextBlock Text="Вид аттестации"/><ComboBox x:Name="AttestationBox" Height="38" Margin="0,5,0,12"><ComboBoxItem Content="Экзамен" Tag="0"/><ComboBoxItem Content="Зачёт" Tag="1"/><ComboBoxItem Content="Дифференцированный зачёт" Tag="2"/><ComboBoxItem Content="Курсовая работа" Tag="3"/><ComboBoxItem Content="Курсовой проект" Tag="4"/></ComboBox></StackPanel>
+                <StackPanel Grid.Column="2"><TextBlock Text="Семестр"/><ComboBox x:Name="SemesterBox" Height="38" Margin="0,5,0,12"><ComboBoxItem Content="1" Tag="1"/><ComboBoxItem Content="2" Tag="2"/><ComboBoxItem Content="3" Tag="3"/><ComboBoxItem Content="4" Tag="4"/><ComboBoxItem Content="5" Tag="5"/><ComboBoxItem Content="6" Tag="6"/><ComboBoxItem Content="7" Tag="7"/><ComboBoxItem Content="8" Tag="8"/></ComboBox></StackPanel>
+            </Grid>
+            <TextBlock Text="Срок ликвидации"/><DatePicker x:Name="DeadlinePicker" Height="38" Margin="0,5,0,12"/>
+            <TextBlock x:Name="ErrorText" Foreground="{StaticResource RedBrush}" TextWrapping="Wrap" MinHeight="30"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Отмена" Click="Cancel_Click" Padding="18,9" Margin="0,0,10,0"/>
+                <Button Content="Сохранить" Click="Save_Click" Padding="18,9" Style="{StaticResource PrimaryButtonStyle}" Foreground="White"/>
             </StackPanel>
-        </ScrollViewer>
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button Content="Отмена" Click="Cancel_Click" Background="{StaticResource WhiteBrush}" Foreground="{StaticResource DarkBrush}" BorderBrush="{StaticResource BorderBrush}" MinWidth="100" Margin="0,4,10,4"/>
-            <Button Content="Добавить" Click="Save_Click" Style="{StaticResource PrimaryButtonStyle}" MinWidth="120"/>
         </StackPanel>
-    </Grid>
+    </ScrollViewer>
 </Window>

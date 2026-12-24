@@ -5,7 +5,7 @@
     <Grid Margin="35">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel><TextBlock Text="Документы" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}"/><TextBlock Text="Распоряжения и направления на пересдачу" FontSize="15" Foreground="{StaticResource GrayBrush}" Margin="0,8,0,22"/></StackPanel>
-        <Border Grid.Row="1" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="16" Margin="0,0,0,18"><TextBlock Text="Документы формируются по данным задолженности и попытки пересдачи" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap"/></Border>
+        <StackPanel Grid.Row="1" Margin="0,0,0,14"><TextBlock x:Name="StatusMessage" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/><WrapPanel><Button Content="Создать распоряжение" Click="CreateOrder_Click" Padding="14,8"/><Button Content="Изменить распоряжение" Click="EditOrder_Click" Padding="14,8" Margin="8,0"/><Button Content="Создать направление для пересдачи" Click="CreateReferral_Click" Padding="14,8"/></WrapPanel></StackPanel>
         <Border Grid.Row="2" Background="{StaticResource WhiteBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="10" Padding="10"><DataGrid x:Name="DocumentsGrid" AutoGenerateColumns="True" IsReadOnly="True" CanUserAddRows="False" MinHeight="250"/></Border>
     </Grid>
 </Page>

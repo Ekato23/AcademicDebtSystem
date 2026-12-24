@@ -16,6 +16,7 @@
                        FontSize="15"
                        Foreground="{StaticResource GrayBrush}"
                        Margin="0,8,0,25"/>
+            <TextBlock x:Name="StatusMessage" Foreground="{StaticResource SecondaryTextBrush}" TextWrapping="Wrap" Margin="0,-12,0,12"/>
 
             <UniformGrid Columns="3" Margin="0,0,0,25">
 
@@ -216,12 +217,10 @@
                            Foreground="{StaticResource DarkBrush}"
                            VerticalAlignment="Center"/>
 
-                <Button Grid.Column="1"
-                        Content="Добавить задолженность"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        Foreground="{StaticResource WhiteBrush}"
-                        Click="AddDebt_Click"
-                        Padding="18,10"/>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button x:Name="EditDebtButton" Content="Изменить выбранную" Click="EditDebt_Click" Padding="14,10" Margin="0,0,8,0"/>
+                    <Button x:Name="AddDebtButton" Content="Добавить задолженность" Style="{StaticResource PrimaryButtonStyle}" Foreground="{StaticResource WhiteBrush}" Click="AddDebt_Click" Padding="18,10"/>
+                </StackPanel>
             </Grid>
 
             <Border Background="{StaticResource WhiteBrush}"

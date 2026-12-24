@@ -2,55 +2,109 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using AcademicDebtWPF.Api;
 using AcademicDebtWPF.Pages;
 
-namespace AcademicDebtWPF
+namespace AcademicDebtWPF;
+
+public partial class MainWindow : Window
 {
-    public partial class MainWindow : Window
+    private ListPage? _debtsPage;
+    private AiAnalysisPage? _aiPage;
+
+    public MainWindow()
     {
-        private readonly ListPage _debtsPage;
-        private readonly AiAnalysisPage _aiPage;
-
-        public MainWindow()
+        InitializeComponent();
+        if (!ApiClient.IsAuthenticated)
         {
-            InitializeComponent();
-            _debtsPage = new ListPage();
-            _aiPage = new AiAnalysisPage();
-            MainFrame.Content = _debtsPage;
-            SetActiveNavigation("Задолженности");
-        }
-
-        private void Navigation_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button button || button.Tag is not string section)
+            var login = new LoginWindow();
+            if (login.ShowDialog() != true)
+            {
+                Application.Current.Shutdown();
                 return;
-
-            PageTitle.Text = section;
-
-            MainFrame.Content = section switch
-            {
-                "Главная" => new HomePage(),
-                "Задолженности" => _debtsPage,
-                "Анализ ИИ" => _aiPage,
-                "Пересдачи" => new RetakesPage(),
-                "Документы" => new DocumentsPage(),
-                "Студенты" => new StudentsPage(),
-                "Консультации" => new ConsultationsPage(),
-                "Настройки" => new SettingsPage(),
-                _ => _debtsPage
-            };
-
-            SetActiveNavigation(section);
-        }
-
-        private void SetActiveNavigation(string activeSection)
-        {
-            foreach (Button button in NavigationPanel.Children.OfType<Button>())
-            {
-                button.Background = button.Tag?.ToString() == activeSection
-                    ? (Brush)FindResource("RedBrush")
-                    : Brushes.Transparent;
             }
         }
+
+        _debtsPage = new ListPage();
+        ApplyRoleNavigation();
+        MainFrame.Content = new HomePage();
+        PageTitle.Text = "Главная";
+        UserInfoText.Text = GetUserCaption();
+        SetActiveNavigation("Главная");
+    }
+
+    private void Navigation_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button button || button.Tag is not string section) return;
+        PageTitle.Text = section;
+        MainFrame.Content = section switch
+        {
+            "Главная" => new HomePage(),
+            "Задолженности" => _debtsPage!,
+            "Анализ ИИ" when PromptDialog.IsRole("student") => _aiPage ??= new AiAnalysisPage(),
+            "Пересдачи" => new RetakesPage(),
+            "Документы" => new DocumentsPage(),
+            "Студенты" => new StudentsPage(),
+            "Консультации" => new ConsultationsPage(),
+            "Настройки" => new SettingsPage(),
+            _ => new HomePage()
+        };
+        SetActiveNavigation(section);
+    }
+
+    private void SetActiveNavigation(string activeSection)
+    {
+        foreach (Button button in NavigationPanel.Children.OfType<Button>())
+            button.Background = button.Tag?.ToString() == activeSection ? (Brush)FindResource("RedBrush") : Brushes.Transparent;
+    }
+
+    private void ApplyRoleNavigation()
+    {
+        var canManage = PromptDialog.IsRole("teacher") || PromptDialog.IsRole("department_head") || PromptDialog.IsRole("admin");
+        foreach (Button button in NavigationPanel.Children.OfType<Button>())
+        {
+            var section = button.Tag?.ToString();
+            button.Visibility = section switch
+            {
+                "Главная" or "Задолженности" or "Консультации" or "Настройки" => Visibility.Visible,
+                "Анализ ИИ" when PromptDialog.IsRole("student") => Visibility.Visible,
+                "Пересдачи" or "Документы" or "Студенты" when canManage => Visibility.Visible,
+                _ => Visibility.Collapsed
+            };
+        }
+    }
+
+    public void Reauthenticate()
+    {
+        _aiPage?.ClearSession();
+        _aiPage = null;
+        _debtsPage = null;
+        ApiClient.Logout();
+        Hide();
+        if (new LoginWindow().ShowDialog() == true)
+        {
+            _debtsPage = new ListPage();
+            ApplyRoleNavigation();
+            UserInfoText.Text = GetUserCaption();
+            Show();
+            MainFrame.Content = new HomePage();
+            PageTitle.Text = "Главная";
+            SetActiveNavigation("Главная");
+        }
+        else Application.Current.Shutdown();
+    }
+
+    private static string GetUserCaption()
+    {
+        var login = PromptDialog.CurrentUserValue("login") ?? PromptDialog.CurrentUserValue("email") ?? "Пользователь";
+        var role = PromptDialog.CurrentUserValue("role")?.ToLowerInvariant() switch
+        {
+            "student" => "Студент",
+            "teacher" => "Преподаватель",
+            "department_head" => "Заведующий отделением",
+            "admin" => "Администратор",
+            _ => ""
+        };
+        return role.Length == 0 ? login : $"{login} · {role}";
     }
 }
