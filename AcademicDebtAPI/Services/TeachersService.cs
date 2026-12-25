@@ -11,12 +11,14 @@ public sealed class TeachersService(IHttpClientFactory clients)
         using var client = clients.CreateClient("TeachersApi");
         var links = await client.GetFromJsonAsync<List<TeacherLink>>("api/Teacher", ct)
             ?? throw new JsonException("Пустой ответ сервиса преподавателей.");
-        var matches = links.Where(t => t.EmployeeId == employeeId && t.Id > 0).ToList();
+        if (links.Any(t => t.EmployeeId.HasValue && t.ExternalId.HasValue && t.EmployeeId != t.ExternalId))
+            throw new JsonException("В расписании указаны противоречивые идентификаторы сотрудника.");
+        var matches = links.Where(t => (t.ExternalId ?? t.EmployeeId) == employeeId && t.Id > 0).ToList();
         if (matches.Count > 1) throw new JsonException("Сотрудник связан с несколькими преподавателями.");
         return matches.SingleOrDefault()?.Id;
     }
 
-    private sealed record TeacherLink(long Id, long? EmployeeId);
+    private sealed record TeacherLink(long Id, long? EmployeeId, long? ExternalId);
 
     public async Task<List<Teacher>> GetAllTeachersAsync(CancellationToken ct = default)
     {

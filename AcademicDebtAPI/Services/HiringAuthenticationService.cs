@@ -39,7 +39,7 @@ public sealed class HiringAuthenticationService(
             service = "Сервис расписания";
             var teacherId = await teachers.FindTeacherIdByEmployeeIdAsync(employee.EmployeeId, ct);
             if (teacherId == null)
-                return Error(403, "Сотрудник не связан с преподавателем в расписании. Синхронизируйте преподавателей и проверьте employeeId.");
+                return Error(403, "Сотрудник не связан с преподавателем в расписании. Синхронизируйте преподавателей и проверьте externalId — ID сотрудника из системы найма.");
             return new LoginAttempt(200, tokens.IssueTeacher(employee.UserId, employee.EmployeeId,
                 teacherId.Value, employee.Login, employee.FullName));
         }
