@@ -43,4 +43,25 @@ public sealed class ApplicationTokenService
             TeacherId = teacherId, Role = "teacher", Login = login, FullName = fullName
         };
     }
+
+    public object IssueStudent(long userId, long studentId, string email, string? fullName)
+    {
+        if (SigningKey == null || SigningKey.KeySize < 256)
+            throw new InvalidOperationException("Настройте Jwt:SigningKey длиной не менее 32 байт для входа в приложение.");
+        var expiresAt = DateTime.UtcNow.AddHours(1);
+        var claims = new[]
+        {
+            new Claim("sub", $"admissions:{userId}"), new Claim("name", email), new Claim("email", email),
+            new Claim("role", "student"), new Claim("student_id", studentId.ToString()),
+            new Claim("auth_source", "admissions")
+        };
+        var jwt = new JwtSecurityToken(Issuer, Audience, claims, expires: expiresAt,
+            signingCredentials: new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256));
+        return new
+        {
+            Token = new JwtSecurityTokenHandler().WriteToken(jwt), ExpiresAt = expiresAt,
+            Id = $"admissions:{userId}", UserId = userId, StudentId = studentId,
+            Role = "student", Login = email, Email = email, FullName = fullName
+        };
+    }
 }

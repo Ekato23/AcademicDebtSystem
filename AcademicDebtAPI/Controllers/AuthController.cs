@@ -26,17 +26,19 @@ namespace AcademicDebtAPI.Controllers
         readonly AdmissionAPI admissionAPI;
         readonly IHttpClientFactory clients;
         readonly HiringAuthenticationService hiring;
+        readonly ApplicationTokenService tokens;
         public class LoginData
         {
             public string? Email { get; set; }
             public string? Login { get; set; }
             public string Password { get; set; } = null!;
         }
-        public AuthController(IOptions<AdmissionAPI> admissionAPI, IHttpClientFactory clients, HiringAuthenticationService hiring)
+        public AuthController(IOptions<AdmissionAPI> admissionAPI, IHttpClientFactory clients, HiringAuthenticationService hiring, ApplicationTokenService tokens)
         {
             this.admissionAPI = admissionAPI.Value;
             this.clients = clients;
             this.hiring = hiring;
+            this.tokens = tokens;
         }
 
         /// <summary>Вход через приёмную комиссию или систему найма.</summary>
@@ -54,14 +56,9 @@ namespace AcademicDebtAPI.Controllers
             if (string.IsNullOrWhiteSpace(login)) return BadRequest("Введите логин или почту");
             if (string.IsNullOrWhiteSpace(data.Password)) return BadRequest("Введите пароль");
 
-            var admissionsTask = TryAdmissionsLogin(login, data.Password, ct);
-            var hiringTask = hiring.LoginAsync(login, data.Password, ct);
-            await Task.WhenAll(admissionsTask, hiringTask);
-            var admissions = await admissionsTask;
-            var employee = await hiringTask;
-
-            // Keep the existing Admissions response contract; teacher sessions are issued locally.
-            if (admissions.StatusCode == 200) return Content(admissions.Json!, "application/json");
+            var admissions = await TryAdmissionsLogin(login, data.Password, ct);
+            if (admissions.StatusCode == 200) return Ok(admissions.Body);
+            var employee = await hiring.LoginAsync(login, data.Password, ct);
             if (employee.StatusCode == 200) return Ok(employee.Body);
             if (employee.StatusCode == 403) return StatusCode(403, employee.Body);
             if (admissions.StatusCode == 403) return StatusCode(403, admissions.Body);
@@ -93,7 +90,20 @@ namespace AcademicDebtAPI.Controllers
                             p.Name.Equals("token", StringComparison.OrdinalIgnoreCase) &&
                             p.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(p.Value.GetString())))
                         return new(502);
-                    return new(200, Json: json);
+                    var token = document.RootElement.EnumerateObject()
+                        .First(p => p.Name.Equals("token", StringComparison.OrdinalIgnoreCase)).Value.GetString();
+                    using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(address, "api/Auth/me"));
+                    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                    using var profileResponse = await client.SendAsync(request, ct);
+                    if (profileResponse.StatusCode == HttpStatusCode.Unauthorized)
+                        return new(502, new { message = "Приёмная комиссия не подтвердила выданный токен." });
+                    profileResponse.EnsureSuccessStatusCode();
+                    var profile = await profileResponse.Content.ReadFromJsonAsync<AdmissionsProfile>(ct);
+                    if (profile == null || profile.Id <= 0 || string.IsNullOrWhiteSpace(profile.Email))
+                        return new(502);
+                    if (!profile.IsActive || profile.IsStudent != true || profile.ApplicantId is not > 0)
+                        return new(403, new { message = "Вход доступен активным зачисленным студентам. Проверьте статус в приёмной комиссии." });
+                    return new(200, tokens.IssueStudent(profile.Id, profile.ApplicantId.Value, profile.Email, profile.DisplayName));
                 }
                 if (response.StatusCode == HttpStatusCode.Unauthorized) return new(401);
                 if (response.StatusCode == HttpStatusCode.Forbidden)
@@ -104,7 +114,10 @@ namespace AcademicDebtAPI.Controllers
             catch (JsonException) { return new(502); }
             catch (HttpRequestException) { return new(503); }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return new(503); }
+            catch (InvalidOperationException ex) { return new(503, new { message = ex.Message }); }
         }
+
+        private sealed record AdmissionsProfile(long Id, string? Email, bool IsActive, long? ApplicantId, bool? IsStudent, string? DisplayName);
 
         /// <summary>
         /// Получение информации о текущем пользователе
