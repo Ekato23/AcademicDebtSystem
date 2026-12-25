@@ -52,7 +52,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseMySql(
     new MySqlServerVersion(new Version(8, 0, 0))));
 builder.Services.Configure<AdmissionAPI>(builder.Configuration.GetSection("AdmissionAPI"));
 builder.Services.Configure<ScheduleAPI>(builder.Configuration.GetSection("ScheduleAPI"));
-builder.Services.AddHttpClient("AdmissionsApi");
+builder.Services.AddHttpClient("AdmissionsApi", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddSingleton(provider => new AdmissionsService(
     provider.GetRequiredService<IHttpClientFactory>().CreateClient("AdmissionsApi"), builder.Configuration));
 builder.Services.AddHttpClient("TeachersApi", client =>

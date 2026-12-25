@@ -8,6 +8,7 @@ public partial class LoginWindow : Window
     public LoginWindow()
     {
         InitializeComponent();
+        ApiAddress.Text = ApiClient.BaseUrl;
         LoginBox.Focus();
     }
 
@@ -17,6 +18,7 @@ public partial class LoginWindow : Window
         LoginButton.IsEnabled = false;
         try
         {
+            ApiClient.SetBaseUrl(ApiAddress.Text);
             await ApiClient.LoginAsync(LoginBox.Text.Trim(), PasswordBox.Password);
             DialogResult = true;
         }

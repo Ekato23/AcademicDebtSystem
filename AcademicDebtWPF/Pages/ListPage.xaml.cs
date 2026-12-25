@@ -39,8 +39,9 @@ public partial class ListPage : Page
         try
         {
             var debtsTask = ApiClient.GetAsync<List<DebtRecord>>("api/debts");
-            var groupsTask = ApiClient.GetAsync<List<GroupRecord>>("api/groups");
-            var subjectsTask = ApiClient.GetAsync<List<SubjectRecord>>("api/subjects");
+            var warnings = new List<string>();
+            var groupsTask = ApiClient.GetDirectoryAsync<GroupRecord>("api/groups", warnings);
+            var subjectsTask = ApiClient.GetDirectoryAsync<SubjectRecord>("api/subjects", warnings);
             await Task.WhenAll(debtsTask, groupsTask, subjectsTask);
             if (PromptDialog.IsRole("student"))
             {
@@ -50,7 +51,7 @@ public partial class ListPage : Page
             }
             else
             {
-                var students = await ApiClient.GetAsync<List<StudentRecord>>("api/students");
+                var students = await ApiClient.GetDirectoryAsync<StudentRecord>("api/students", warnings);
                 _students = students.ToDictionary(x => x.Id, x => x.DisplayName);
             }
             _groups = groupsTask.Result.ToDictionary(x => x.Id, x => x.Name);
@@ -63,6 +64,7 @@ public partial class ListPage : Page
             UpdateStatistics();
             ApplyFilters();
             StatusMessage.Text = PromptDialog.IsRole("student") ? $"Ваши задолженности: {_debts.Count}." : $"Загружено записей: {_debts.Count}.";
+            if (warnings.Count > 0) StatusMessage.Text += Environment.NewLine + string.Join(Environment.NewLine, warnings);
         }
         catch (Exception ex) { StatusMessage.Text = "Не удалось загрузить данные: " + ex.Message; }
     }
