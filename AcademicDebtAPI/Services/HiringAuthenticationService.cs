@@ -17,6 +17,7 @@ public sealed class HiringAuthenticationService(
         if (!Uri.TryCreate(url.TrimEnd('/') + "/", UriKind.Absolute, out var address) ||
             (address.Scheme != "https" && !(address.Scheme == "http" && address.IsLoopback)))
             return Error(503, "Для HiringAPI:Url укажите корень HTTPS API найма.");
+        var service = "Система найма";
         try
         {
             using var client = clients.CreateClient("HiringLogin");
@@ -26,6 +27,8 @@ public sealed class HiringAuthenticationService(
                 return Error(401, "Неверный логин или пароль сотрудника.");
             if (response.StatusCode == HttpStatusCode.Forbidden)
                 return Error(403, "Система найма запретила вход. Проверьте статус сотрудника и необходимость смены временного пароля.");
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return Error(503, "В системе найма не найден POST /api/integration/employee. Проверьте HiringAPI:Url и запуск нужного API.");
             response.EnsureSuccessStatusCode();
             var employee = await response.Content.ReadFromJsonAsync<EmployeeInfo>(ct);
             if (employee == null || employee.UserId <= 0 || employee.EmployeeId <= 0 ||
@@ -33,16 +36,17 @@ public sealed class HiringAuthenticationService(
                 return Error(502, "Некорректный ответ авторизации системы найма.");
             if (!employee.Position.Contains("преподаватель", StringComparison.OrdinalIgnoreCase))
                 return Error(403, "Учётная запись подтверждена, но должность не предоставляет роль преподавателя.");
+            service = "Сервис расписания";
             var teacherId = await teachers.FindTeacherIdByEmployeeIdAsync(employee.EmployeeId, ct);
             if (teacherId == null)
                 return Error(403, "Сотрудник не связан с преподавателем в расписании. Синхронизируйте преподавателей и проверьте employeeId.");
             return new LoginAttempt(200, tokens.IssueTeacher(employee.UserId, employee.EmployeeId,
                 teacherId.Value, employee.Login, employee.FullName));
         }
-        catch (JsonException) { return Error(502, "Некорректный ответ системы найма или расписания."); }
-        catch (HttpRequestException) { return Error(503, "Система найма или расписание недоступны."); }
+        catch (JsonException) { return Error(502, $"{service} вернул пустой или некорректный ответ. Проверьте адрес и данные сервиса."); }
+        catch (HttpRequestException) { return Error(503, $"{service} недоступен. Проверьте адрес туннеля и запуск API."); }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        { return Error(503, "Система найма или расписание не отвечают."); }
+        { return Error(503, $"{service} не отвечает. Проверьте адрес туннеля и запуск API."); }
         catch (InvalidOperationException ex) { return Error(503, ex.Message); }
     }
 
