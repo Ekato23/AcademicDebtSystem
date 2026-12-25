@@ -1,4 +1,3 @@
-using System.IO;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
@@ -11,7 +10,7 @@ public static class ApiClient
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly HttpClient Http = CreateHttpClient(30);
     private static readonly HttpClient AiHttp = CreateHttpClient(120);
-    private static string _baseUrl = LoadBaseUrl();
+    private static string _baseUrl = "https://localhost:7179/";
     private static string? _token;
 
     public static string BaseUrl => _baseUrl;
@@ -20,24 +19,14 @@ public static class ApiClient
     public static bool IsAuthenticated => !string.IsNullOrWhiteSpace(_token) && CurrentUser.HasValue;
     public static event Action? AuthenticationExpired;
 
-    public static void SetBaseUrl(string value)
-    {
-        if (!Uri.TryCreate(value.Trim().TrimEnd('/') + "/", UriKind.Absolute, out var uri) ||
-            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-            throw new ArgumentException("Введите полный адрес API, например http://localhost:5208/.");
-
-        if (_baseUrl != uri.ToString()) Logout();
-        _baseUrl = uri.ToString();
-        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-        File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new ApiSettings(_baseUrl)));
-    }
-
     public static async Task LoginAsync(string login, string password, CancellationToken ct = default)
     {
         Logout();
         using var response = await Http.PostAsJsonAsync(new Uri(new Uri(_baseUrl), "api/auth/login"),
             new { login, password }, JsonOptions, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
+        if (response.StatusCode == System.Net.HttpStatusCode.MethodNotAllowed)
+            throw new ApiException($"По адресу {_baseUrl} не найден метод входа нашего API. Запустите обновлённый AcademicDebtAPI с профилем https.", 405);
         if (!response.IsSuccessStatusCode)
             throw new ApiException(GetMessage(body, "Не удалось войти"), (int)response.StatusCode);
 
@@ -161,13 +150,6 @@ public static class ApiClient
         return content.Length > 500 ? content[..500] : content;
     }
 
-    private static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AcademicDebtWPF", "settings.json");
-    private static string LoadBaseUrl()
-    {
-        try { return JsonSerializer.Deserialize<ApiSettings>(File.ReadAllText(SettingsPath))?.BaseUrl ?? "http://localhost:5208/"; }
-        catch { return "http://localhost:5208/"; }
-    }
-    private sealed record ApiSettings(string BaseUrl);
 }
 
 public sealed class ApiException(string message, int? statusCode = null) : Exception(message)
