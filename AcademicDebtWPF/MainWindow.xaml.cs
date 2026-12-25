@@ -11,6 +11,7 @@ public partial class MainWindow : Window
 {
     private ListPage? _debtsPage;
     private AiAnalysisPage? _aiPage;
+    private bool _reauthenticating;
 
     public MainWindow()
     {
@@ -31,6 +32,19 @@ public partial class MainWindow : Window
         PageTitle.Text = "Главная";
         UserInfoText.Text = GetUserCaption();
         SetActiveNavigation("Главная");
+        ApiClient.AuthenticationExpired += AuthenticationExpired;
+        Closed += (_, _) => ApiClient.AuthenticationExpired -= AuthenticationExpired;
+    }
+
+    private void AuthenticationExpired()
+    {
+        if (_reauthenticating) return;
+        _reauthenticating = true;
+        Dispatcher.BeginInvoke(new Action(() =>
+        {
+            MessageBox.Show(this, "Сеанс завершён. Войдите заново.", "RetakeFlow", MessageBoxButton.OK, MessageBoxImage.Information);
+            Reauthenticate();
+        }));
     }
 
     private void Navigation_Click(object sender, RoutedEventArgs e)
@@ -76,6 +90,7 @@ public partial class MainWindow : Window
 
     public void Reauthenticate()
     {
+        _reauthenticating = true;
         _aiPage?.ClearSession();
         _aiPage = null;
         _debtsPage = null;
@@ -92,6 +107,7 @@ public partial class MainWindow : Window
             SetActiveNavigation("Главная");
         }
         else Application.Current.Shutdown();
+        _reauthenticating = false;
     }
 
     private static string GetUserCaption()

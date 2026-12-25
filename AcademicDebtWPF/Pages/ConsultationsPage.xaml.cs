@@ -26,8 +26,9 @@ public partial class ConsultationsPage : Page
         try
         {
             var consultationsTask = ApiClient.GetAsync<List<ConsultationRecord>>("api/consultations");
-            var subjectsTask = ApiClient.GetAsync<List<SubjectRecord>>("api/subjects");
-            var teachersTask = ApiClient.GetAsync<List<TeacherRecord>>("api/teachers");
+            var warnings = new List<string>();
+            var subjectsTask = ApiClient.GetDirectoryAsync<SubjectRecord>("api/subjects", warnings);
+            var teachersTask = ApiClient.GetDirectoryAsync<TeacherRecord>("api/teachers", warnings);
             await Task.WhenAll(consultationsTask, subjectsTask, teachersTask);
             var subjects = subjectsTask.Result.ToDictionary(x => x.Id, x => x.Name);
             var teachers = teachersTask.Result.ToDictionary(x => x.Id, x => x.DisplayName);
@@ -48,6 +49,7 @@ public partial class ConsultationsPage : Page
             }).OrderBy(x => x.Date).ThenBy(x => x.Time).ToList();
             ConsultationsGrid.ItemsSource = _rows;
             StatusMessage.Text = $"Консультаций: {_rows.Count}. Выберите запись, чтобы выполнить доступное действие.";
+            if (warnings.Count > 0) StatusMessage.Text += Environment.NewLine + string.Join(Environment.NewLine, warnings);
         }
         catch (Exception ex) { StatusMessage.Text = "Не удалось загрузить консультации: " + ex.Message; }
     }

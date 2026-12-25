@@ -17,7 +17,8 @@ public static class ApiClient
     public static string BaseUrl => _baseUrl;
     public static string? Token => _token;
     public static JsonElement? CurrentUser { get; private set; }
-    public static bool IsAuthenticated => !string.IsNullOrWhiteSpace(_token);
+    public static bool IsAuthenticated => !string.IsNullOrWhiteSpace(_token) && CurrentUser.HasValue;
+    public static event Action? AuthenticationExpired;
 
     public static void SetBaseUrl(string value)
     {
@@ -25,6 +26,7 @@ public static class ApiClient
             (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
             throw new ArgumentException("Введите полный адрес API, например http://localhost:5208/.");
 
+        if (_baseUrl != uri.ToString()) Logout();
         _baseUrl = uri.ToString();
         Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
         File.WriteAllText(SettingsPath, JsonSerializer.Serialize(new ApiSettings(_baseUrl)));
@@ -32,6 +34,7 @@ public static class ApiClient
 
     public static async Task LoginAsync(string login, string password, CancellationToken ct = default)
     {
+        Logout();
         using var response = await Http.PostAsJsonAsync(new Uri(new Uri(_baseUrl), "api/auth/login"),
             new { login, password }, JsonOptions, ct);
         var body = await response.Content.ReadAsStringAsync(ct);
@@ -39,12 +42,26 @@ public static class ApiClient
             throw new ApiException(GetMessage(body, "Не удалось войти"), (int)response.StatusCode);
 
         using var document = JsonDocument.Parse(body);
-        if (!FindString(document.RootElement, "token", out var token))
+        if (!FindString(document.RootElement, "token", out var token) || string.IsNullOrWhiteSpace(token))
             throw new ApiException("Сервер не вернул токен авторизации.");
 
+        using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(new Uri(_baseUrl), "api/auth/me"));
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var profileResponse = await Http.SendAsync(request, ct);
+        var profileBody = await profileResponse.Content.ReadAsStringAsync(ct);
+        if (!profileResponse.IsSuccessStatusCode)
+            throw new ApiException(profileResponse.StatusCode == System.Net.HttpStatusCode.Unauthorized
+                ? "API не принял выданный токен. Проверьте адрес нашего API и обновите сервер до последней версии."
+                : GetMessage(profileBody, "Не удалось получить профиль пользователя."), (int)profileResponse.StatusCode);
+        using var profile = JsonDocument.Parse(profileBody);
+        if (!FindString(profile.RootElement, "role", out var role) ||
+            role.ToLowerInvariant() is not ("teacher" or "student" or "admin" or "department_head"))
+            throw new ApiException("Сервер не подтвердил роль пользователя.");
+        if ((role.Equals("teacher", StringComparison.OrdinalIgnoreCase) && !HasId(profile.RootElement, "teacherId")) ||
+            (role.Equals("student", StringComparison.OrdinalIgnoreCase) && !HasId(profile.RootElement, "studentId")))
+            throw new ApiException("В профиле отсутствует ID преподавателя или студента. Проверьте связь с внешним сервисом.");
+        CurrentUser = profile.RootElement.Clone();
         _token = token;
-        try { CurrentUser = await GetAsync<JsonElement>("api/auth/me", ct); }
-        catch { CurrentUser = null; }
     }
 
     public static void Logout()
@@ -58,11 +75,30 @@ public static class ApiClient
     public static Task<T> PutAsync<T>(string path, object body, CancellationToken ct = default) => SendAsync<T>(HttpMethod.Put, path, body, ct);
     public static Task DeleteAsync(string path, CancellationToken ct = default) => SendAsync<object?>(HttpMethod.Delete, path, null, ct);
 
+    public static async Task<List<T>> GetDirectoryAsync<T>(string path, List<string> warnings)
+    {
+        var title = path.TrimStart('/').ToLowerInvariant() switch
+        {
+            "api/groups" => "Группы",
+            "api/students" => "Студенты",
+            "api/subjects" => "Дисциплины",
+            "api/teachers" => "Преподаватели",
+            _ => "Справочник"
+        };
+        try { return await GetAsync<List<T>>(path); }
+        catch (ApiException ex) when (ex.StatusCode is not (401 or 403))
+        { warnings.Add($"{title}: {ex.Message}. Недостающие названия показаны по ID."); }
+        catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException)
+        { warnings.Add($"{title}: справочник недоступен. Недостающие названия показаны по ID."); }
+        return [];
+    }
+
     private static async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
     {
         using var request = new HttpRequestMessage(method, path);
         if (body != null) request.Content = JsonContent.Create(body, options: JsonOptions);
-        if (!string.IsNullOrWhiteSpace(_token)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _token);
+        var requestToken = _token;
+        if (!string.IsNullOrWhiteSpace(requestToken)) request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", requestToken);
 
         request.RequestUri = new Uri(new Uri(_baseUrl), path);
         var client = path.EndsWith("/ai/analysis", StringComparison.OrdinalIgnoreCase) ? AiHttp : Http;
@@ -70,7 +106,15 @@ public static class ApiClient
         var content = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
-            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized) Logout();
+            if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                if (requestToken != null && requestToken == _token)
+                {
+                    Logout();
+                    AuthenticationExpired?.Invoke();
+                }
+                throw new ApiException("Сеанс завершён или API был перезапущен. Войдите заново.", 401);
+            }
             throw new ApiException(GetMessage(content, $"Ошибка API ({(int)response.StatusCode})"), (int)response.StatusCode);
         }
         if (typeof(T) == typeof(object) || string.IsNullOrWhiteSpace(content)) return default!;
@@ -83,6 +127,10 @@ public static class ApiClient
         client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
         return client;
     }
+
+    private static bool HasId(JsonElement profile, string name) => profile.ValueKind == JsonValueKind.Object &&
+        profile.EnumerateObject().Any(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase) &&
+            long.TryParse(p.Value.ToString(), out var id) && id > 0);
 
     private static bool FindString(JsonElement element, string property, out string value)
     {

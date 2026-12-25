@@ -18,8 +18,9 @@ public partial class HomePage : Page
         {
             var debtsTask = ApiClient.GetAsync<List<DebtRecord>>("api/debts");
             var attemptsTask = ApiClient.GetAsync<List<RetakeRecord>>("api/retakeattempts");
-            var groupsTask = ApiClient.GetAsync<List<GroupRecord>>("api/groups");
-            var subjectsTask = ApiClient.GetAsync<List<SubjectRecord>>("api/subjects");
+            var warnings = new List<string>();
+            var groupsTask = ApiClient.GetDirectoryAsync<GroupRecord>("api/groups", warnings);
+            var subjectsTask = ApiClient.GetDirectoryAsync<SubjectRecord>("api/subjects", warnings);
             await Task.WhenAll(debtsTask, attemptsTask, groupsTask, subjectsTask);
             var debts = debtsTask.Result;
             var attempts = attemptsTask.Result;
@@ -40,6 +41,7 @@ public partial class HomePage : Page
                 Аудитория = x.Room
             }).ToList();
             StatusMessage.Text = $"Сводка обновлена. Активных долгов: {debts.Count(x => x.Status == 0)}; групп: {groups.Count}.";
+            if (warnings.Count > 0) StatusMessage.Text += Environment.NewLine + string.Join(Environment.NewLine, warnings);
         }
         catch (Exception ex) { StatusMessage.Text = "Не удалось загрузить сводку: " + ex.Message; }
     }
