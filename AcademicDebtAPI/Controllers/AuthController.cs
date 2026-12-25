@@ -65,9 +65,11 @@ namespace AcademicDebtAPI.Controllers
             if (employee.StatusCode == 200) return Ok(employee.Body);
             if (employee.StatusCode == 403) return StatusCode(403, employee.Body);
             if (admissions.StatusCode == 403) return StatusCode(403, admissions.Body);
-            if (employee.StatusCode == 502 || admissions.StatusCode == 502)
+            if (employee.StatusCode == 502) return StatusCode(502, employee.Body);
+            if (admissions.StatusCode == 502)
                 return StatusCode(502, new { message = "Некорректный ответ внешнего сервиса авторизации." });
-            if (employee.StatusCode == 503 || admissions.StatusCode == 503)
+            if (employee.StatusCode == 503) return StatusCode(503, employee.Body);
+            if (admissions.StatusCode == 503)
                 return StatusCode(503, new { message = "Один из сервисов авторизации недоступен или не настроен. Проверьте AdmissionAPI:Url и HiringAPI:Url." });
             return Unauthorized(new { message = "Неверный логин или пароль." });
         }
