@@ -58,6 +58,16 @@ namespace AcademicDebtAPI.Controllers
             if (string.IsNullOrWhiteSpace(login)) return BadRequest("Введите логин или почту");
             if (string.IsNullOrWhiteSpace(data.Password)) return BadRequest("Введите пароль");
 
+            if (login == OfflineFallback.LocalTeacherLogin)
+            {
+                if (!fallback.Enabled)
+                    return Unauthorized(new { message = "Локальный тестовый вход выключен. Запустите API в Development и включите OfflineFallback:Enabled." });
+                var local = fallback.TryTeacherLogin(login, data.Password, tokens);
+                return local == null
+                    ? Unauthorized(new { message = "Неверный пароль локального тестового преподавателя." })
+                    : Ok(local.Body);
+            }
+
             var admissions = fallback.Enabled && login == "demo.teacher"
                 ? new LoginAttempt(401) : await TryAdmissionsLogin(login, data.Password, ct);
             if (admissions.StatusCode == 200) return Ok(admissions.Body);

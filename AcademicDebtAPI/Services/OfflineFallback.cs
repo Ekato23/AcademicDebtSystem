@@ -10,6 +10,7 @@ public sealed record OfflineTeacher(long Id, long? EmployeeId, long? ExternalId,
 public sealed class OfflineFallback
 {
     public const long DemoId = 900000001;
+    public const string LocalTeacherLogin = "local.teacher";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly Dictionary<string, string> cache = new();
     private readonly object gate = new();
@@ -89,7 +90,7 @@ public sealed class OfflineFallback
 
     public LoginAttempt? TryTeacherLogin(string login, string password, ApplicationTokenService tokens)
     {
-        if (!Enabled || login != "demo.teacher" || password != "Demo123!") return null;
+        if (!Enabled || (login != "demo.teacher" && login != LocalTeacherLogin) || password != "Demo123!") return null;
         MarkOffline();
         return new(200, tokens.IssueTeacher(DemoId, DemoId, DemoId, login, "Тестовый преподаватель", "offline"));
     }
