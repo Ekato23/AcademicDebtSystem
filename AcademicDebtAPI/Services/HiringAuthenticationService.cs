@@ -36,6 +36,10 @@ public sealed class HiringAuthenticationService(
                 return Error(502, "Некорректный ответ авторизации системы найма.");
             if (!employee.Position.Contains("преподаватель", StringComparison.OrdinalIgnoreCase))
                 return Error(403, "Учётная запись подтверждена, но должность не предоставляет роль преподавателя.");
+            if (fallback.Enabled && employee.Login == "demo.teacher" &&
+                configuration.GetValue<long?>("OfflineFallback:DemoEmployeeId") == employee.EmployeeId)
+                return new LoginAttempt(200, tokens.IssueTeacher(employee.UserId, employee.EmployeeId,
+                    OfflineFallback.DemoId, employee.Login, employee.FullName, "offline"));
             service = "Сервис расписания";
             var teacherId = await teachers.FindTeacherIdByEmployeeIdAsync(employee.EmployeeId, ct);
             if (teacherId == null)
