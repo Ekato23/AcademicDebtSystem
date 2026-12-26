@@ -7,13 +7,13 @@ public record LoginAttempt(int StatusCode, object? Body = null, string? Json = n
 
 public sealed class HiringAuthenticationService(
     IHttpClientFactory clients, IConfiguration configuration,
-    TeachersService teachers, ApplicationTokenService tokens)
+    TeachersService teachers, ApplicationTokenService tokens, OfflineFallback fallback)
 {
     public async Task<LoginAttempt> LoginAsync(string login, string password, CancellationToken ct)
     {
         var url = configuration["HiringAPI:Url"];
         if (string.IsNullOrWhiteSpace(url))
-            return Error(503, "Не задан адрес HiringAPI:Url системы найма.");
+            return fallback.TryTeacherLogin(login, password, tokens) ?? Error(503, "Не задан адрес HiringAPI:Url системы найма.");
         if (!Uri.TryCreate(url.TrimEnd('/') + "/", UriKind.Absolute, out var address) ||
             (address.Scheme != "https" && !(address.Scheme == "http" && address.IsLoopback)))
             return Error(503, "Для HiringAPI:Url укажите корень HTTPS API найма.");
@@ -28,7 +28,7 @@ public sealed class HiringAuthenticationService(
             if (response.StatusCode == HttpStatusCode.Forbidden)
                 return Error(403, "Система найма запретила вход. Проверьте статус сотрудника и необходимость смены временного пароля.");
             if (response.StatusCode == HttpStatusCode.NotFound)
-                return Error(503, "В системе найма не найден POST /api/integration/employee. Проверьте HiringAPI:Url и запуск нужного API.");
+                return fallback.TryTeacherLogin(login, password, tokens) ?? Error(503, "В системе найма не найден POST /api/integration/employee. Проверьте HiringAPI:Url и запуск нужного API.");
             response.EnsureSuccessStatusCode();
             var employee = await response.Content.ReadFromJsonAsync<EmployeeInfo>(ct);
             if (employee == null || employee.UserId <= 0 || employee.EmployeeId <= 0 ||
@@ -43,10 +43,17 @@ public sealed class HiringAuthenticationService(
             return new LoginAttempt(200, tokens.IssueTeacher(employee.UserId, employee.EmployeeId,
                 teacherId.Value, employee.Login, employee.FullName));
         }
-        catch (JsonException) { return Error(502, $"{service} вернул пустой или некорректный ответ. Проверьте адрес и данные сервиса."); }
-        catch (HttpRequestException) { return Error(503, $"{service} недоступен. Проверьте адрес туннеля и запуск API."); }
+        catch (JsonException) { return (service == "Система найма" ? fallback.TryTeacherLogin(login, password, tokens) : null)
+            ?? Error(502, $"{service} вернул пустой или некорректный ответ. Проверьте адрес и данные сервиса."); }
+        catch (HttpRequestException ex)
+        {
+            return (service == "Система найма" && OfflineFallback.IsUnavailable(ex, ct)
+                ? fallback.TryTeacherLogin(login, password, tokens) : null)
+                ?? Error(503, $"{service} недоступен. Проверьте адрес туннеля и запуск API.");
+        }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
-        { return Error(503, $"{service} не отвечает. Проверьте адрес туннеля и запуск API."); }
+        { return (service == "Система найма" ? fallback.TryTeacherLogin(login, password, tokens) : null)
+            ?? Error(503, $"{service} не отвечает. Проверьте адрес туннеля и запуск API."); }
         catch (InvalidOperationException ex) { return Error(503, ex.Message); }
     }
 

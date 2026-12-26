@@ -47,6 +47,8 @@ builder.Services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationSc
 builder.Services.AddAuthorization();
 builder.Services.AddProblemDetails();
 builder.Services.AddScoped<ExternalApiExceptionFilter>();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddSingleton<OfflineFallback>();
 builder.Services.AddDbContext<AppDbContext>(options => options.UseMySql(
     builder.Configuration.GetConnectionString("DefaultConnection"),
     new MySqlServerVersion(new Version(8, 0, 0))));
@@ -55,17 +57,18 @@ builder.Services.Configure<ScheduleAPI>(builder.Configuration.GetSection("Schedu
 builder.Services.AddHttpClient("AdmissionsApi", client => client.Timeout = TimeSpan.FromSeconds(15));
 builder.Services.AddSingleton(provider => new AdmissionsService(
     provider.GetRequiredService<IHttpClientFactory>().CreateClient("AdmissionsApi"), builder.Configuration));
+var useOfflineFallback = builder.Environment.IsDevelopment() && builder.Configuration.GetValue("OfflineFallback:Enabled", false);
 builder.Services.AddHttpClient("TeachersApi", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["ExternalApis:TeachersUrl"]!);
-    client.Timeout = TimeSpan.FromSeconds(5);
+    client.Timeout = TimeSpan.FromSeconds(useOfflineFallback ? 3 : 5);
     client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
 });
 builder.Services.AddScoped<TeachersService>();
 builder.Services.AddHttpClient("ScheduleApi", client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["ScheduleAPI:Url"]!);
-    client.Timeout = TimeSpan.FromSeconds(15);
+    client.Timeout = TimeSpan.FromSeconds(useOfflineFallback ? 3 : 15);
     client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
 });
 builder.Services.AddScoped<ScheduleService>();
@@ -76,7 +79,7 @@ builder.Services.AddHttpClient("AdmissionsLogin", client =>
 });
 builder.Services.AddHttpClient("HiringLogin", client =>
 {
-    client.Timeout = TimeSpan.FromSeconds(15);
+    client.Timeout = TimeSpan.FromSeconds(useOfflineFallback ? 3 : 15);
     client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
 });
 builder.Services.AddScoped<HiringAuthenticationService>();

@@ -5,21 +5,30 @@ using Common.Models;
 
 namespace AcademicDebtAPI.Services;
 
-public sealed class ScheduleService(IHttpClientFactory clients)
+public sealed class ScheduleService(IHttpClientFactory clients, OfflineFallback fallback)
 {
     public Task<List<Subject>> GetSubjectsAsync(CancellationToken ct = default) =>
-        GetRequiredAsync<List<Subject>>("api/Disciplines", ct);
+        fallback.ReadAsync("subjects", () => GetRequiredAsync<List<Subject>>("api/Disciplines", ct), fallback.Subjects, ct);
 
-    public Task<Subject?> GetSubjectAsync(long id, CancellationToken ct = default) =>
-        GetAsync<Subject>($"api/Disciplines/{id}", ct);
+    public Task<Subject?> GetSubjectAsync(long id, CancellationToken ct = default)
+    {
+        if (fallback.Enabled && id == OfflineFallback.DemoId)
+            return Task.FromResult(fallback.Subjects().FirstOrDefault(s => s.Id == id));
+        return fallback.ReadAsync<Subject?>($"subject/{id}", () => GetAsync<Subject>($"api/Disciplines/{id}", ct),
+            () => fallback.Cached("subjects", fallback.Subjects).FirstOrDefault(s => s.Id == id), ct);
+    }
 
     public async Task<List<TeachingAssignmentDto>> GetAssignmentsAsync(CancellationToken ct = default) =>
-        (await GetRequiredAsync<List<StudyAssignment>>("api/TeacherSubjects", ct)).Select(Map).ToList();
+        await fallback.ReadAsync("assignments", async () =>
+            (await GetRequiredAsync<List<StudyAssignment>>("api/TeacherSubjects", ct)).Select(Map).ToList(), fallback.Assignments, ct);
 
     public async Task<TeachingAssignmentDto?> GetAssignmentAsync(long id, CancellationToken ct = default)
     {
-        var assignment = await GetAsync<StudyAssignment>($"api/TeacherSubjects/{id}", ct);
-        return assignment == null ? null : Map(assignment);
+        return await fallback.ReadAsync<TeachingAssignmentDto?>($"assignment/{id}", async () =>
+        {
+            var assignment = await GetAsync<StudyAssignment>($"api/TeacherSubjects/{id}", ct);
+            return assignment == null ? null : Map(assignment);
+        }, () => fallback.Cached("assignments", fallback.Assignments).FirstOrDefault(a => a.Id == id), ct);
     }
 
     private async Task<T> GetRequiredAsync<T>(string path, CancellationToken ct) where T : class =>
