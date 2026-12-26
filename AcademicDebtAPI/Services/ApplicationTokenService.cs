@@ -23,24 +23,25 @@ public sealed class ApplicationTokenService
             SigningKey = new SymmetricSecurityKey(RandomNumberGenerator.GetBytes(64));
     }
 
-    public object IssueTeacher(long userId, long employeeId, long teacherId, string login, string fullName)
+    public object IssueTeacher(long userId, long employeeId, long teacherId, string login, string fullName, string source = "hiring")
     {
         if (SigningKey == null || SigningKey.KeySize < 256)
             throw new InvalidOperationException("Настройте Jwt:SigningKey длиной не менее 32 байт для входа в приложение.");
         var expiresAt = DateTime.UtcNow.AddHours(1);
         var claims = new[]
         {
-            new Claim("sub", $"hiring:{userId}"), new Claim("name", login),
+            new Claim("sub", $"{source}:{userId}"), new Claim("name", login),
             new Claim("role", "teacher"), new Claim("teacher_id", teacherId.ToString()),
-            new Claim("employee_id", employeeId.ToString()), new Claim("auth_source", "hiring")
+            new Claim("employee_id", employeeId.ToString()), new Claim("auth_source", source)
         };
         var jwt = new JwtSecurityToken(Issuer, Audience, claims, expires: expiresAt,
             signingCredentials: new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256));
         return new
         {
             Token = new JwtSecurityTokenHandler().WriteToken(jwt), ExpiresAt = expiresAt,
-            Id = $"hiring:{userId}", UserId = userId, EmployeeId = employeeId,
-            TeacherId = teacherId, Role = "teacher", Login = login, FullName = fullName
+            Id = $"{source}:{userId}", UserId = userId, EmployeeId = employeeId,
+            TeacherId = teacherId, Role = "teacher", Login = login, FullName = fullName,
+            IsOffline = source == "offline"
         };
     }
 

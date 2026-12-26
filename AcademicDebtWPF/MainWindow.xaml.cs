@@ -121,6 +121,8 @@ public partial class MainWindow : Window
             "admin" => "Администратор",
             _ => ""
         };
-        return role.Length == 0 ? login : $"{login} · {role}";
+        var caption = role.Length == 0 ? login : $"{login} · {role}";
+        return string.Equals(PromptDialog.CurrentUserValue("isOffline"), "true", StringComparison.OrdinalIgnoreCase)
+            ? caption + " · Тестовый режим" : caption;
     }
 }

@@ -27,18 +27,20 @@ namespace AcademicDebtAPI.Controllers
         readonly IHttpClientFactory clients;
         readonly HiringAuthenticationService hiring;
         readonly ApplicationTokenService tokens;
+        readonly OfflineFallback fallback;
         public class LoginData
         {
             public string? Email { get; set; }
             public string? Login { get; set; }
             public string Password { get; set; } = null!;
         }
-        public AuthController(IOptions<AdmissionAPI> admissionAPI, IHttpClientFactory clients, HiringAuthenticationService hiring, ApplicationTokenService tokens)
+        public AuthController(IOptions<AdmissionAPI> admissionAPI, IHttpClientFactory clients, HiringAuthenticationService hiring, ApplicationTokenService tokens, OfflineFallback fallback)
         {
             this.admissionAPI = admissionAPI.Value;
             this.clients = clients;
             this.hiring = hiring;
             this.tokens = tokens;
+            this.fallback = fallback;
         }
 
         /// <summary>Вход через приёмную комиссию или систему найма.</summary>
@@ -56,7 +58,18 @@ namespace AcademicDebtAPI.Controllers
             if (string.IsNullOrWhiteSpace(login)) return BadRequest("Введите логин или почту");
             if (string.IsNullOrWhiteSpace(data.Password)) return BadRequest("Введите пароль");
 
-            var admissions = await TryAdmissionsLogin(login, data.Password, ct);
+            if (login == OfflineFallback.LocalTeacherLogin)
+            {
+                if (!fallback.Enabled)
+                    return Unauthorized(new { message = "Локальный тестовый вход выключен. Запустите API в Development и включите OfflineFallback:Enabled." });
+                var local = fallback.TryTeacherLogin(login, data.Password, tokens);
+                return local == null
+                    ? Unauthorized(new { message = "Неверный пароль локального тестового преподавателя." })
+                    : Ok(local.Body);
+            }
+
+            var admissions = fallback.Enabled && login == "demo.teacher"
+                ? new LoginAttempt(401) : await TryAdmissionsLogin(login, data.Password, ct);
             if (admissions.StatusCode == 200) return Ok(admissions.Body);
             var employee = await hiring.LoginAsync(login, data.Password, ct);
             if (employee.StatusCode == 200) return Ok(employee.Body);
@@ -143,7 +156,8 @@ namespace AcademicDebtAPI.Controllers
                     Login = User.FindFirst("name")?.Value,
                     Role = User.FindFirst("role")?.Value,
                     StudentId = User.FindFirst("student_id")?.Value,
-                    TeacherId = User.FindFirst("teacher_id")?.Value
+                    TeacherId = User.FindFirst("teacher_id")?.Value,
+                    IsOffline = User.FindFirst("auth_source")?.Value == "offline"
                 });
             }
             catch (Exception ex)
