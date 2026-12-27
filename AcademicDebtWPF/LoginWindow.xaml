@@ -1,8 +1,8 @@
 <Window x:Class="AcademicDebtWPF.LoginWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Вход в RetakeFlow" Height="470" Width="500" MinHeight="470" ResizeMode="NoResize"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource BackgroundBrush}">
+        Title="Вход в RetakeFlow" Height="470" Width="500" MinWidth="420" MinHeight="430"
+        ResizeMode="CanResizeWithGrip" WindowStartupLocation="CenterScreen" Background="{StaticResource BackgroundBrush}">
     <Grid Margin="32">
         <StackPanel VerticalAlignment="Center">
             <TextBlock Text="RetakeFlow" FontSize="30" FontWeight="Bold" Foreground="{StaticResource DarkBrush}" Margin="0,0,0,28"/>
