@@ -61,7 +61,7 @@ public static class PromptDialog
         window.Content = layout;
         string? result = null;
         save.Click += (_, _) => { result = input.Text.Trim(); window.DialogResult = true; };
-        input.Focus();
+        window.Loaded += (_, _) => input.Focus();
         return window.ShowDialog() == true ? result : null;
     }
 
