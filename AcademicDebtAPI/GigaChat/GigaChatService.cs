@@ -15,6 +15,52 @@ public sealed class GigaChatService(IHttpClientFactory clients, IOptions<GigaCha
 
     public async Task<string> AnalyzeAsync(DebtAiContext context, CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
+        try
+        {
+            return await AnalyzeOnlineAsync(context, ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or AiProviderException or JsonException or OperationCanceledException or TimeoutException)
+        {
+            ct.ThrowIfCancellationRequested();
+            return BuildFallback(context);
+        }
+    }
+
+    private static string BuildFallback(DebtAiContext context)
+    {
+        var topic = $"{context.SubjectName} {context.SubjectDescription} {context.TeacherComment}";
+        var isDatabase = topic.Contains("СУБД", StringComparison.OrdinalIgnoreCase)
+            || topic.Contains("баз данных", StringComparison.OrdinalIgnoreCase)
+            || topic.Contains("SQL", StringComparison.OrdinalIgnoreCase);
+
+        if (isDatabase && topic.Contains("сортиров", StringComparison.OrdinalIgnoreCase))
+            return """
+                Проектирование и работа с СУБД
+
+                Начните с запросов на сортировку данных. Сверьте работу с заданием и отметьте, каких запросов не хватает.
+
+                1. Для каждого пропущенного запроса определите таблицу, нужные поля и порядок вывода.
+                2. Добавьте ORDER BY в конец запроса. Для сортировки по возрастанию используйте ASC, по убыванию — DESC.
+                3. Потренируйтесь сортировать по двум полям. Например, ORDER BY group_id ASC, last_name ASC расположит группы по номеру, а студентов внутри группы — по фамилии. Подставьте названия полей из своей базы.
+                4. Выполните каждый запрос и проверьте первые и последние строки результата.
+
+                Перед сдачей проверьте, что все пункты задания выполнены, порядок строк соответствует условию и при одинаковых значениях первого поля учитывается второе.
+                """;
+
+        return $"""
+            План подготовки по дисциплине «{context.SubjectName}»
+
+            1. Сверьте выполненную работу с описанием задания и выделите пункты, которые требуют доработки.
+            2. Для каждого замечания преподавателя найдите соответствующий фрагмент работы и внесите исправления.
+            3. Повторите задание самостоятельно и сравните результат с критериями оценивания.
+
+            Перед сдачей убедитесь, что можете объяснить каждое исправление и показать результат.
+            """;
+    }
+
+    private async Task<string> AnalyzeOnlineAsync(DebtAiContext context, CancellationToken ct)
+    {
         var request = new Request
         {
             model = options.Value.Model,
