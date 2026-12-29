@@ -28,15 +28,17 @@ namespace AcademicDebtAPI.Controllers
         AdmissionsService admissions;
         TeachersService teachers;
         ScheduleService schedule;
+        LocalCatalogService catalog;
 
         public DebtsController(AppDbContext context,
             AdmissionsService admissions, TeachersService teachers,
-            ScheduleService schedule)
+            ScheduleService schedule, LocalCatalogService catalog)
         {
             _context = context;
             this.admissions = admissions;
             this.teachers = teachers;
             this.schedule = schedule;
+            this.catalog = catalog;
         }
 
         // Ограничение доступа к задолженностям
@@ -251,8 +253,7 @@ namespace AcademicDebtAPI.Controllers
                 var exists = await _context.Debts.AnyAsync(d =>
                     d.StudentId == data.StudentId &&
                     d.SubjectId == data.SubjectId &&
-                    d.AttestationType == data.AttestationType &&
-                    d.Semester == data.Semester);
+                    d.AttestationType == data.AttestationType);
 
                 if (exists)
                     return StatusCode(409, "Такая задолженность уже существует.");
@@ -335,8 +336,7 @@ namespace AcademicDebtAPI.Controllers
                     d.Id != id &&
                     d.StudentId == data.StudentId &&
                     d.SubjectId == data.SubjectId &&
-                    d.AttestationType == data.AttestationType &&
-                    d.Semester == data.Semester);
+                    d.AttestationType == data.AttestationType);
 
                 if (exists)
                     return StatusCode(409, "Такая задолженность уже существует.");
@@ -390,16 +390,19 @@ namespace AcademicDebtAPI.Controllers
             if (student == null || student.Status != "student")
                 return StatusCode(404, "Студент не найден.");
 
-            if (await admissions.GetGroupAsync(data.GroupId) == null)
+            var group = await admissions.GetGroupAsync(data.GroupId);
+            if (group == null)
                 return StatusCode(404, "Группа не найдена.");
 
             if (student.GroupId != data.GroupId)
                 return StatusCode(400, "Студент не относится к указанной группе.");
 
-            if (await teachers.GetTeacherByIdAsync(data.TeacherId) == null)
+            var teacher = await teachers.GetTeacherByIdAsync(data.TeacherId);
+            if (teacher == null)
                 return StatusCode(404, "Преподаватель не найден.");
 
-            if (await schedule.GetSubjectAsync(data.SubjectId, HttpContext.RequestAborted) == null)
+            var subject = await schedule.GetSubjectAsync(data.SubjectId, HttpContext.RequestAborted);
+            if (subject == null)
                 return StatusCode(404, "Дисциплина не найдена.");
 
             var assignments = await schedule.GetAssignmentsAsync(HttpContext.RequestAborted);
@@ -413,6 +416,7 @@ namespace AcademicDebtAPI.Controllers
             if (!assignment)
                 return StatusCode(400, "Дисциплина не закреплена за преподавателем в данной группе.");
 
+            await catalog.EnsureDebtAsync(student, group, teacher, subject, HttpContext.RequestAborted);
             return null;
         }
     }

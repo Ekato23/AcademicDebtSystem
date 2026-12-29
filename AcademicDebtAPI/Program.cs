@@ -72,6 +72,7 @@ builder.Services.AddHttpClient("ScheduleApi", client =>
     client.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
 });
 builder.Services.AddScoped<ScheduleService>();
+builder.Services.AddScoped<LocalCatalogService>();
 builder.Services.AddHttpClient("AdmissionsLogin", client =>
 {
     client.Timeout = TimeSpan.FromSeconds(15);

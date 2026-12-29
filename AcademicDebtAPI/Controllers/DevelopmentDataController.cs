@@ -15,7 +15,7 @@ namespace AcademicDebtAPI.Controllers;
 [Authorize(Roles = "teacher")]
 [Route("api/development/test-data")]
 public sealed class DevelopmentDataController(
-    AppDbContext db, ScheduleService schedule, AdmissionsService admissions,
+    AppDbContext db, ScheduleService schedule, AdmissionsService admissions, TeachersService teachers, LocalCatalogService catalog,
     IWebHostEnvironment environment, IConfiguration configuration) : ControllerBase
 {
     [HttpPost]
@@ -31,6 +31,8 @@ public sealed class DevelopmentDataController(
                 .Where(a => a.TeacherId == teacherId).OrderBy(a => a.GroupId).ThenBy(a => a.SubjectId).ToList();
             if (assignments.Count == 0)
                 return Conflict(new { message = "В расписании нет дисциплин и групп, закреплённых за вашим преподавателем." });
+            var teacher = await teachers.GetTeacherByIdAsync(teacherId, ct);
+            if (teacher == null) return Conflict(new { message = "Преподаватель не найден в справочнике." });
             var warnings = new List<string>();
             var students = new List<Applicant>();
             if (string.IsNullOrWhiteSpace(configuration["AdmissionAPI:Email"]) ||
@@ -62,6 +64,10 @@ public sealed class DevelopmentDataController(
                 if (await db.Debts.AnyAsync(d => d.StudentId == example.student.Id &&
                     d.TeacherId == teacherId && d.SubjectId == assignment.SubjectId && d.GroupId == assignment.GroupId, ct))
                     continue;
+                var group = await admissions.GetGroupAsync(assignment.GroupId, ct);
+                var subject = await schedule.GetSubjectAsync(assignment.SubjectId, ct);
+                if (group == null || subject == null) return Conflict(new { message = "Не найдена учебная группа или дисциплина." });
+                await catalog.EnsureDebtAsync(example.student, group, teacher, subject, ct);
                 var debt = new Debt
                 {
                     StudentId = example.student.Id, TeacherId = teacherId,
@@ -81,6 +87,9 @@ public sealed class DevelopmentDataController(
                 retakesAdded++;
             }
             var subjectId = assignments[0].SubjectId;
+            var consultationSubject = await schedule.GetSubjectAsync(subjectId, ct);
+            if (consultationSubject == null) return Conflict(new { message = "Не найдена дисциплина консультации." });
+            await catalog.EnsureTeachingAsync(teacher, consultationSubject, ct);
             if (!await db.Consultations.AnyAsync(c => c.TeacherId == teacherId &&
                 c.SubjectId == subjectId && c.Room == "Тестовая" && c.Date >= today, ct))
             {

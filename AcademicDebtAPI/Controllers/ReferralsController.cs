@@ -14,11 +14,13 @@ namespace AcademicDebtAPI.Controllers
     {
         private readonly AppDbContext _context;
         private readonly TeachersService _teachers;
+        private readonly LocalCatalogService _catalog;
 
-        public ReferralsController(AppDbContext context, TeachersService teachers)
+        public ReferralsController(AppDbContext context, TeachersService teachers, LocalCatalogService catalog)
         {
             _context = context;
             _teachers = teachers;
+            _catalog = catalog;
         }
 
         // Получить все направления
@@ -72,9 +74,9 @@ namespace AcademicDebtAPI.Controllers
             if (!attemptExists)
                 return BadRequest("Попытка пересдачи не найдена");
 
-            var teacherExists = await _teachers.GetTeacherByIdAsync(request.CreatedBy) != null;
+            var teacher = await _teachers.GetTeacherByIdAsync(request.CreatedBy, HttpContext.RequestAborted);
 
-            if (!teacherExists)
+            if (teacher == null)
                 return BadRequest("Преподаватель не найден");
 
             var exists = await _context.Referrals
@@ -82,6 +84,8 @@ namespace AcademicDebtAPI.Controllers
 
             if (exists)
                 return BadRequest("Для этой попытки направление уже создано");
+
+            await _catalog.EnsureTeacherAsync(teacher, HttpContext.RequestAborted);
 
             var referral = new Referral
             {

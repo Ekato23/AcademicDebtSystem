@@ -24,12 +24,14 @@ namespace AcademicDebtAPI.Controllers
         AppDbContext context;
         ScheduleService schedule;
         TeachersService teachers;
+        LocalCatalogService catalog;
 
-        public ConsultationsController(AppDbContext context, ScheduleService schedule, TeachersService teachers)
+        public ConsultationsController(AppDbContext context, ScheduleService schedule, TeachersService teachers, LocalCatalogService catalog)
         {
             this.context = context;
             this.schedule = schedule;
             this.teachers = teachers;
+            this.catalog = catalog;
         }
 
         private bool CanEdit(long teacherId)
@@ -396,10 +398,12 @@ namespace AcademicDebtAPI.Controllers
             if (data.EndTime <= data.StartTime)
                 return StatusCode(400, "Время окончания должно быть позже времени начала.");
 
-            if (!(await teachers.GetAllTeachersAsync(HttpContext.RequestAborted)).Any(t => t.Id == data.TeacherId))
+            var teacher = (await teachers.GetAllTeachersAsync(HttpContext.RequestAborted)).FirstOrDefault(t => t.Id == data.TeacherId);
+            if (teacher == null)
                 return StatusCode(404, "Преподаватель не найден.");
 
-            if (!(await schedule.GetSubjectsAsync(HttpContext.RequestAborted)).Any(s => s.Id == data.SubjectId))
+            var subject = (await schedule.GetSubjectsAsync(HttpContext.RequestAborted)).FirstOrDefault(s => s.Id == data.SubjectId);
+            if (subject == null)
                 return StatusCode(404, "Дисциплина не найдена.");
 
             if (!(await schedule.GetAssignmentsAsync(HttpContext.RequestAborted)).Any(a =>
@@ -419,6 +423,7 @@ namespace AcademicDebtAPI.Controllers
             if (conflict)
                 return StatusCode(409, "Преподаватель или аудитория заняты в указанное время.");
 
+            await catalog.EnsureTeachingAsync(teacher, subject, HttpContext.RequestAborted);
             return null;
         }
     }

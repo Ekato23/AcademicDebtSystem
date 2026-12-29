@@ -144,7 +144,7 @@ public class AdmissionsService
         var name = student.FullName.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
         return new Applicant
         {
-            Id = student.Id, UserId = student.UserId, GroupId = student.GroupId, Status = "student",
+            Id = student.Id, UserId = student.UserId, Email = student.Email, GroupId = student.GroupId, Status = "student",
             LastName = name.ElementAtOrDefault(0) ?? "",
             FirstName = name.ElementAtOrDefault(1) ?? "",
             MiddleName = name.ElementAtOrDefault(2)

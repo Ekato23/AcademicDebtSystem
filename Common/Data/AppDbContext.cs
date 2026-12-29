@@ -40,6 +40,19 @@ namespace AcademicDebtAPI.Data
             MapTable(modelBuilder.Entity<Order>(), "orders");
             modelBuilder.Entity<Referral>().Ignore(r => r.Teacher);
             MapTable(modelBuilder.Entity<Referral>(), "referrals");
+            MapTable(modelBuilder.Entity<User>(), "users");
+            MapTable(modelBuilder.Entity<Applicant>(), "applicants");
+            MapTable(modelBuilder.Entity<Group>(), "groups");
+            MapTable(modelBuilder.Entity<Teacher>(), "teachers");
+            MapTable(modelBuilder.Entity<Subject>(), "subjects");
+            modelBuilder.Entity<User>().Property(x => x.Id).ValueGeneratedNever();
+            modelBuilder.Entity<Applicant>().Property(x => x.Id).ValueGeneratedNever();
+            modelBuilder.Entity<Group>().Property(x => x.Id).ValueGeneratedNever();
+            modelBuilder.Entity<Teacher>().Property(x => x.Id).ValueGeneratedNever();
+            modelBuilder.Entity<Subject>().Property(x => x.Id).ValueGeneratedNever();
+            modelBuilder.Entity<Applicant>().Ignore(x => x.Email);
+            modelBuilder.Entity<Subject>().Ignore(x => x.Description);
+            modelBuilder.Entity<Subject>().Ignore(x => x.AssessmentCriteria);
 
             modelBuilder.Entity<Debt>().Property(d => d.AttestationType)
                 .HasColumnName("attestation_type_id")

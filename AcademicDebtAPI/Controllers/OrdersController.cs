@@ -1,6 +1,7 @@
 ﻿
 
 using AcademicDebtAPI.Data;
+using AcademicDebtAPI.Services;
 using Common.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,14 +9,19 @@ using Microsoft.EntityFrameworkCore;
 namespace AcademicDebtAPI.Controllers
 {
     [ApiController]
+    [ServiceFilter(typeof(ExternalApiExceptionFilter))]
     [Route("api/[controller]")]
     public class OrdersController : ControllerBase
     {
         private readonly AppDbContext _context;
+        private readonly TeachersService _teachers;
+        private readonly LocalCatalogService _catalog;
 
-        public OrdersController(AppDbContext context)
+        public OrdersController(AppDbContext context, TeachersService teachers, LocalCatalogService catalog)
         {
             _context = context;
+            _teachers = teachers;
+            _catalog = catalog;
         }
 
         // Получить все распоряжения
@@ -55,6 +61,10 @@ namespace AcademicDebtAPI.Controllers
 
             if (exists)
                 return BadRequest("Распоряжение с таким номером уже существует");
+
+            var teacher = await _teachers.GetTeacherByIdAsync(request.CreatedBy, HttpContext.RequestAborted);
+            if (teacher == null) return BadRequest("Преподаватель не найден");
+            await _catalog.EnsureTeacherAsync(teacher, HttpContext.RequestAborted);
 
             var order = new Order
             {

@@ -21,15 +21,17 @@ namespace AcademicDebtAPI.Controllers
         AppDbContext context;
         AdmissionsService admissions;
         ScheduleService schedule;
+        LocalCatalogService catalog;
 
         public ConsultationBookingsController(
             AppDbContext context,
             AdmissionsService admissions,
-            ScheduleService schedule)
+            ScheduleService schedule, LocalCatalogService catalog)
         {
             this.context = context;
             this.admissions = admissions;
             this.schedule = schedule;
+            this.catalog = catalog;
         }
 
         /// <summary>
@@ -310,6 +312,12 @@ namespace AcademicDebtAPI.Controllers
                 if (conflict)
                     return StatusCode(409,
                         "На это время уже назначена другая консультация");
+
+                var group = student.GroupId.HasValue
+                    ? await admissions.GetGroupAsync(student.GroupId.Value, HttpContext.RequestAborted) : null;
+                if (student.GroupId.HasValue && group == null)
+                    return StatusCode(502, "Сервис студентов не вернул учебную группу.");
+                await catalog.EnsureStudentAsync(student, group, HttpContext.RequestAborted);
 
                 ConsultationBooking booking =
                     new ConsultationBooking()
