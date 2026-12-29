@@ -8,7 +8,6 @@ public static class PromptDialog
 {
     public static string? Ask(string title, string prompt, string value = "")
     {
-        // Доработка WPF: привязать диалог к активному окну и разрешить изменение размера.
         var owner = Application.Current?.Windows
             .OfType<Window>()
             .FirstOrDefault(candidate => candidate.IsActive)

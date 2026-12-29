@@ -32,7 +32,13 @@ public sealed class StudentRecord
 
 public sealed class GroupRecord { public long Id { get; set; } public string Name { get; set; } = ""; }
 public sealed class AssignmentRecord { public long Id { get; set; } public long TeacherId { get; set; } public long SubjectId { get; set; } public long GroupId { get; set; } }
-public sealed class SubjectRecord { public long Id { get; set; } public string Name { get; set; } = ""; public string Code { get; set; } = ""; }
+public sealed class SubjectRecord
+{
+    public long Id { get; set; }
+    public string Name { get; set; } = "";
+    public string Code { get; set; } = "";
+    public string DisplayName => string.IsNullOrWhiteSpace(Code) ? Name : $"{Name} · {Code}";
+}
 public sealed class TeacherRecord { public long Id { get; set; } public string FirstName { get; set; } = ""; public string LastName { get; set; } = ""; public string? MiddleName { get; set; } public string DisplayName => $"{LastName} {FirstName} {MiddleName}".Trim(); }
 
 public sealed class RetakeRecord

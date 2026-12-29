@@ -60,6 +60,12 @@ public static class ApiClient
     }
 
     public static Task<T> GetAsync<T>(string path, CancellationToken ct = default) => SendAsync<T>(HttpMethod.Get, path, null, ct);
+    public static async Task<ApiResponse<T>> GetCatalogAsync<T>(string path, CancellationToken ct = default)
+    {
+        var offline = false;
+        var data = await SendAsync<T>(HttpMethod.Get, path, null, ct, value => offline = value);
+        return new(data, offline);
+    }
     public static Task<T> PostAsync<T>(string path, object body, CancellationToken ct = default) => SendAsync<T>(HttpMethod.Post, path, body, ct);
     public static Task<T> PutAsync<T>(string path, object body, CancellationToken ct = default) => SendAsync<T>(HttpMethod.Put, path, body, ct);
     public static Task DeleteAsync(string path, CancellationToken ct = default) => SendAsync<object?>(HttpMethod.Delete, path, null, ct);
@@ -82,7 +88,7 @@ public static class ApiClient
         return [];
     }
 
-    private static async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
+    private static async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct, Action<bool>? received = null)
     {
         using var request = new HttpRequestMessage(method, path);
         if (body != null) request.Content = JsonContent.Create(body, options: JsonOptions);
@@ -106,6 +112,7 @@ public static class ApiClient
             }
             throw new ApiException(GetMessage(content, $"Ошибка API ({(int)response.StatusCode})"), (int)response.StatusCode);
         }
+        received?.Invoke(response.Headers.Contains("X-Offline-Data"));
         if (typeof(T) == typeof(object) || string.IsNullOrWhiteSpace(content)) return default!;
         return JsonSerializer.Deserialize<T>(content, JsonOptions)!;
     }
@@ -151,6 +158,8 @@ public static class ApiClient
     }
 
 }
+
+public sealed record ApiResponse<T>(T Data, bool IsOffline);
 
 public sealed class ApiException(string message, int? statusCode = null) : Exception(message)
 {
