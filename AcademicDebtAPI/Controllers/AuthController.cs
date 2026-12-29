@@ -86,9 +86,10 @@ namespace AcademicDebtAPI.Controllers
 
         private async Task<LoginAttempt> TryAdmissionsLogin(string login, string password, CancellationToken ct)
         {
-            if (!Uri.TryCreate(admissionAPI.Url?.TrimEnd('/') + "/", UriKind.Absolute, out var address) ||
+            if (!Uri.TryCreate(admissionAPI.Url?.Trim(), UriKind.Absolute, out var address) ||
                 (address.Scheme != "https" && !(address.Scheme == "http" && address.IsLoopback)))
                 return new(503);
+            address = AdmissionsService.NormalizeBaseAddress(address);
             try
             {
                 using var client = clients.CreateClient("AdmissionsLogin");

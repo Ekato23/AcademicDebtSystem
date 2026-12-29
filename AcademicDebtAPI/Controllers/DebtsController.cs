@@ -379,6 +379,9 @@ namespace AcademicDebtAPI.Controllers
                 !Enum.IsDefined(data.AttestationType) || !Enum.IsDefined(data.Semester))
                 return StatusCode(400, "Некорректные данные задолженности");
 
+            if (data.AttestationType is AttestationType.CourseWork or AttestationType.CourseProject)
+                return StatusCode(400, "В справочнике доступны экзамен, зачёт и дифференцированный зачёт.");
+
             if (data.Deadline < DateOnly.FromDateTime(DateTime.Today))
                 return StatusCode(400, "Срок ликвидации не может быть в прошлом.");
 

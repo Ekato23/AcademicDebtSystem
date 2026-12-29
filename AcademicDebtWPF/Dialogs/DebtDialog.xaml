@@ -51,7 +51,7 @@
                                 <TextBlock Text="Вид аттестации" Foreground="{StaticResource SecondaryTextBrush}"/>
                                 <ComboBox x:Name="AttestationBox" Height="44" Margin="0,6,0,14">
                                     <ComboBoxItem Content="Экзамен" Tag="0"/><ComboBoxItem Content="Зачёт" Tag="1"/>
-                                    <ComboBoxItem Content="Дифференцированный зачёт" Tag="2"/><ComboBoxItem Content="Курсовая работа" Tag="3"/><ComboBoxItem Content="Курсовой проект" Tag="4"/>
+                                    <ComboBoxItem Content="Дифференцированный зачёт" Tag="2"/>
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Column="2">

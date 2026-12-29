@@ -30,8 +30,19 @@ public class AdmissionsService
         AdminEmail = configuration["AdmissionAPI:Email"]!;
         AdminPassword = configuration["AdmissionAPI:Password"]!;
         _http = http;
-        _http.BaseAddress = new Uri(BaseUrl);
+        _http.BaseAddress = NormalizeBaseAddress(new Uri(BaseUrl.Trim()));
         _http.DefaultRequestHeaders.Add("X-Tunnel-Skip-AntiPhishing-Page", "true");
+    }
+
+    internal static Uri NormalizeBaseAddress(Uri address)
+    {
+        var builder = new UriBuilder(address);
+        var swaggerIndex = builder.Path.IndexOf("/swagger", StringComparison.OrdinalIgnoreCase);
+        var path = swaggerIndex < 0 ? builder.Path : builder.Path[..swaggerIndex];
+        builder.Path = path.TrimEnd('/') + "/";
+        builder.Query = string.Empty;
+        builder.Fragment = string.Empty;
+        return builder.Uri;
     }
 
     private async Task<string> GetTokenAsync()

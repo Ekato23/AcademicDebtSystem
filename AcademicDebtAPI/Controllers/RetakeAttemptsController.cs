@@ -83,6 +83,7 @@ namespace AcademicDebtAPI.Controllers
                 return BadRequest("Такая попытка уже существует");
 
             attempt.Id = 0;
+            attempt.Commission = attempt.AttemptNumber == 1 ? null : attempt.Commission?.Trim();
             attempt.Result = RetakeResult.Pending;
             attempt.CompletedAt = null;
 
@@ -120,7 +121,7 @@ namespace AcademicDebtAPI.Controllers
 
             attempt.ScheduledAt = request.ScheduledAt;
             attempt.Room = request.Room;
-            attempt.Commission = request.Commission;
+            attempt.Commission = attempt.AttemptNumber == 1 ? null : request.Commission?.Trim();
 
             await _context.SaveChangesAsync();
 
